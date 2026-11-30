@@ -832,6 +832,21 @@ export default function ChatClient() {
                             <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">{t.greetingBody}</p>
 
                             <p className="mt-8 text-xs font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{t.startersTitle}</p>
+                            {t.featured && (
+                                <motion.button
+                                    onClick={() => handleSend(t.featured!.text)}
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: 0.08 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="group relative mt-3 flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-[#1e3a8a]/20 bg-gradient-to-r from-[#1e3a8a]/[0.07] via-white to-[#e31837]/[0.07] px-4 py-3 text-left text-sm font-medium text-zinc-800 shadow-sm transition hover:border-[#e31837]/40 hover:shadow-md dark:border-white/15 dark:from-indigo-500/15 dark:via-zinc-900 dark:to-rose-500/15 dark:text-zinc-100"
+                                >
+                                    <img src="/mascot/stride25-logo.webp" alt="" className="h-7 w-auto shrink-0" />
+                                    <span className="flex-1">{t.featured.text}</span>
+                                    <span className="rounded-full bg-[#e31837] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">{t.featured.badge}</span>
+                                    <ArrowUpRight className="h-4 w-4 text-zinc-400 transition group-hover:text-[#e31837]" />
+                                </motion.button>
+                            )}
                             <div className="mt-3 grid grid-cols-1 gap-2 text-left sm:grid-cols-2">
                                 {starters.map((st, n) => (
                                     <motion.button

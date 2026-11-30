@@ -26,6 +26,8 @@ export type Strings = {
     greetingTitle: string;
     greetingBody: string;
     startersTitle: string;
+    /** A highlighted starter shown above the others (a current event). */
+    featured?: Starter & { badge: string };
     starters: Starter[];
     placeholder: string;
     send: string;
@@ -93,6 +95,7 @@ export const STRINGS: Record<Lang, Strings> = {
         greetingTitle: "Hi 👋, I’m UTARCHAT",
         greetingBody: "Your UTAR buddy for courses, fees, exams, buses, offices and student life.",
         startersTitle: "Try asking",
+        featured: { emoji: "🏃", text: "Tell me more about UTAR STRIDE25", badge: "New" },
         starters: [
             { emoji: "📅", text: "When does the October 2026 trimester start?" },
             { emoji: "🚌", text: "Bus to Westlake Homes" },
@@ -187,6 +190,7 @@ export const STRINGS: Record<Lang, Strings> = {
         greetingTitle: "Hai 👋, saya UTARCHAT",
         greetingBody: "Kawan UTAR anda untuk soal kursus, yuran, peperiksaan, bas, jabatan dan kehidupan kampus.",
         startersTitle: "Cuba tanya",
+        featured: { emoji: "🏃", text: "Ceritakan tentang UTAR STRIDE25", badge: "Baharu" },
         starters: [
             { emoji: "📅", text: "Bila trimester Oktober 2026 bermula?" },
             { emoji: "🚌", text: "Bas ke Westlake Homes" },
@@ -281,6 +285,7 @@ export const STRINGS: Record<Lang, Strings> = {
         greetingTitle: "你好 👋，我是 UTARCHAT",
         greetingBody: "你的 UTAR 小帮手，课程、学费、考试、校车、部门、校园生活都可以问我。",
         startersTitle: "试试问",
+        featured: { emoji: "🏃", text: "介绍一下 UTAR STRIDE25", badge: "新" },
         starters: [
             { emoji: "📅", text: "2026年10月学期什么时候开始？" },
             { emoji: "🚌", text: "去 Westlake Homes 的校车" },

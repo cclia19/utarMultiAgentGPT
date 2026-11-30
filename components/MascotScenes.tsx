@@ -16,10 +16,12 @@ import { useEffect, useId, useRef } from "react";
  * right, a code panel above. Props held in his hand follow the arm angle.
  */
 
-export type SceneId = "coffee" | "book" | "basketball" | "coding" | "fishing" | "dance" | "flip" | "chase" | "juggle";
+export type SceneId = "coffee" | "book" | "basketball" | "coding" | "fishing" | "dance" | "flip" | "chase" | "juggle" | "stride";
 export const SCENES: SceneId[] = ["coffee", "book", "basketball", "coding", "fishing", "dance", "flip", "chase", "juggle"];
+/** Promoted scene (UTAR STRIDE25, Jan 2027): played first, then every third scene. Set to null after the event. */
+export const FEATURED_SCENE: SceneId | null = "stride";
 
-export type Held = "cup" | "book" | "ball" | "rod" | "avo" | null;
+export type Held = "cup" | "book" | "ball" | "rod" | "avo" | "flag" | null;
 export type Face = {
     eyes?: "open" | "happy" | "closed";
     look?: { x: number; y: number };
@@ -379,6 +381,41 @@ export async function runScene(id: SceneId, c: SceneCtl) {
         return;
     }
 
+    if (id === "stride") {
+        // UTAR STRIDE25: he jogs in from the left edge with the flag up, jogs on the spot, waves it.
+        const edge = c.screen();
+        c.setHeld("flag");
+        c.arm.set(RAISED);
+        c.body.x.set(edge.left - 620);
+        c.setFace({ eyes: "happy", mouth: "open", blush: true });
+        const jog = (dur: number, steps: number) =>
+            Promise.all([
+                animate(c.body.y, Array.from({ length: steps * 2 + 1 }, (_, i) => (i % 2 ? -2.6 : 0)), { duration: dur, ease: "easeInOut" }),
+                animate(c.legL, Array.from({ length: steps * 2 + 1 }, (_, i) => (i % 4 === 1 ? 16 : i % 4 === 3 ? -12 : 0)), { duration: dur }),
+                animate(c.legR, Array.from({ length: steps * 2 + 1 }, (_, i) => (i % 4 === 1 ? -12 : i % 4 === 3 ? 16 : 0)), { duration: dur }),
+                animate(c.arm, Array.from({ length: steps * 2 + 1 }, (_, i) => (i % 2 ? RAISED - 6 : RAISED)), { duration: dur }),
+            ]);
+        const inDur = Math.min(2.2, Math.max(1.4, (620 - edge.left) / 1700));
+        await Promise.all([animate(c.body.x, 0, { duration: inDur, ease: "easeOut" }), jog(inDur, Math.round(inDur * 3))]);
+        if (!alive()) return;
+        // On the spot, looking at the student.
+        c.setFace({ eyes: "open", look: { x: 0, y: 0 }, mouth: "open", blush: true });
+        await jog(2.4, 7);
+        if (!alive()) return;
+        // Flag pump and a hop.
+        c.setFace({ eyes: "happy", mouth: "open", blush: true });
+        c.boing(1);
+        sparkle(handAt(RAISED).x + 220, handAt(RAISED).y - 460);
+        await Promise.all([animate(c.arm, [RAISED, RAISED_HIGH, RAISED + 8, RAISED_HIGH, RAISED], { duration: 1 }), c.hop()]);
+        await sleep(600);
+        if (!alive()) return;
+        sparkle(handAt(RAISED).x, handAt(RAISED).y - 200);
+        c.setHeld(null);
+        await animate(c.arm, 0, spring(150, 18));
+        await sleep(300);
+        return;
+    }
+
     if (id === "chase") {
         const edge = c.screen();
         // A little avocado hops in from the left edge of the screen...
@@ -454,6 +491,7 @@ export function SceneLayer({
     jug,
     runner,
     bodyX,
+    bodyY,
 }: {
     held: Held;
     fx: Fx;
@@ -464,6 +502,8 @@ export function SceneLayer({
     jug: MotionValue<number>;
     runner: SceneCtl["runner"];
     bodyX: MotionValue<number>;
+    /** The body's bounce, in % of his height. */
+    bodyY: MotionValue<number>;
 }) {
     const uid = useId().replace(/:/g, "");
     const g = (n: string) => `${uid}-${n}`;
@@ -476,6 +516,7 @@ export function SceneLayer({
         const update = () => {
             const h = handAt(arm.get());
             h.x += bodyX.get();
+            h.y += (bodyY.get() / 100) * 812;
             const t = tilt.get();
             heldRef.current?.setAttribute("transform", `translate(${h.x.toFixed(1)} ${h.y.toFixed(1)}) rotate(${t.toFixed(2)})`);
             if (lineRef.current || fishRef.current) {
@@ -490,9 +531,9 @@ export function SceneLayer({
             }
         };
         update();
-        const subs = [arm.on("change", update), tilt.on("change", update), reel.on("change", update), bodyX.on("change", update)];
+        const subs = [arm.on("change", update), tilt.on("change", update), reel.on("change", update), bodyX.on("change", update), bodyY.on("change", update)];
         return () => subs.forEach((u) => u());
-    }, [arm, tilt, reel, bodyX, held, fx.line, fx.fish]);
+    }, [arm, tilt, reel, bodyX, bodyY, held, fx.line, fx.fish]);
 
     return (
         <svg
@@ -792,6 +833,26 @@ export function SceneLayer({
                         {held === "ball" && (
                             <g transform="translate(0 36)">
                                 <Avo g={g} scale={1.15} />
+                            </g>
+                        )}
+                        {held === "flag" && (
+                            <g>
+                                {/* pole, held in the glove */}
+                                <rect x="-6" y="-540" width="12" height="580" rx="6" fill="#64748b" />
+                                <rect x="-6" y="-540" width="5" height="580" rx="2.5" fill="#94a3b8" />
+                                <circle cx="0" cy="-546" r="13" fill="#facc15" />
+                                {/* the STRIDE25 flag, waving from the pole */}
+                                <motion.g
+                                    animate={{ skewY: [0, -5, 0, 4, 0], scaleX: [1, 0.95, 1, 0.97, 1] }}
+                                    transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }}
+                                    style={{ originX: 0, originY: 0.5 }}
+                                >
+                                    <rect x="2" y="-532" width="440" height="196" rx="12" fill="#ffffff" stroke="#e2e8f0" strokeWidth="3" />
+                                    <image href="/mascot/stride25-logo.webp" x="18" y="-520" width="408" height="148" preserveAspectRatio="xMidYMid meet" />
+                                    <rect x="2" y="-362" width="440" height="22" fill="#1e3a8a" />
+                                    <rect x="2" y="-362" width="146" height="22" fill="#e31837" />
+                                    <motion.rect x="2" y="-532" width="440" height="196" rx="12" fill="#000000" animate={{ opacity: [0, 0.06, 0, 0.04, 0] }} transition={{ duration: 1.1, repeat: Infinity }} />
+                                </motion.g>
                             </g>
                         )}
                         {held === "avo" && (

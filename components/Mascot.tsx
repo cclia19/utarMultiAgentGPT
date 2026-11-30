@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useAnimate, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { SCENES, SceneLayer, Shades, runScene, type Face, type Fx, type Held, type SceneCtl, type SceneId } from "./MascotScenes";
+import { FEATURED_SCENE, SCENES, SceneLayer, Shades, runScene, type Face, type Fx, type Held, type SceneCtl, type SceneId } from "./MascotScenes";
 
 /**
  * The UTARCHAT mascot, rigged from one illustration (public/mascot/): a body
@@ -235,8 +235,11 @@ export default function Mascot({
         let queue: SceneId[] = [];
         // Dev only: ?mascotScene=coffee plays that scene every time (for checking the animation).
         const forced = process.env.NODE_ENV !== "production" ? (new URLSearchParams(window.location.search).get("mascotScene") as SceneId | null) : null;
+        let picks = 0;
         const next = (): SceneId => {
-            if (forced && SCENES.includes(forced)) return forced;
+            if (forced && (SCENES.includes(forced) || forced === FEATURED_SCENE)) return forced;
+            // The featured scene opens, then comes back every third time.
+            if (FEATURED_SCENE && picks++ % 3 === 0) return FEATURED_SCENE;
             if (!queue.length) queue = [...SCENES].sort(() => Math.random() - 0.5);
             return queue.shift()!;
         };
@@ -479,7 +482,7 @@ export default function Mascot({
                   </motion.div>
                 </motion.div>
             </div>
-            {scenes && crop === "full" && <SceneLayer held={held} fx={fx} arm={armRot} tilt={propTilt} ball={ball} reel={reel} jug={jug} runner={runner} bodyX={actX} />}
+            {scenes && crop === "full" && <SceneLayer held={held} fx={fx} arm={armRot} tilt={propTilt} ball={ball} reel={reel} jug={jug} runner={runner} bodyX={actX} bodyY={actY} />}
         </div>
     );
 

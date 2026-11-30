@@ -37,6 +37,7 @@ import {
 import { isPersonRoleQuestion } from "@/lib/personRoleQuestion";
 import { getOrgUnitById } from "@/lib/orgUnits";
 import { staffNameFromQuestion } from "@/lib/staffNameQuestion";
+import { isStride25Overview, mentionsStride25, stride25FollowUps, stride25Reply } from "@/lib/stride25";
 import { DIRECT_LINKS_RULE, contactRule, verifiedLinks } from "@/lib/utarLinks";
 import { CLARIFY_LANGUAGE_NAMES, clarificationNeedsTranslation } from "@/lib/clarifyLanguage";
 import {
@@ -3106,6 +3107,24 @@ async function handleChat(
             });
         }
 
+        // UTAR STRIDE25 overview: a fixed, hand-made reply (details come from the FAQ in the knowledge base).
+        if (isStride25Overview(rawMessage)) {
+            const agent = getAgentById("general");
+            return NextResponse.json({
+                text: stride25Reply(body?.language),
+                followUps: stride25FollowUps(body?.language),
+                citations: [],
+                sourceMode: "none",
+                storeDisplayName: "",
+                selectedAgentId: agent.id,
+                selectedAgentLabel: agent.label,
+                needsClarification: false,
+                pendingQuestion: null,
+                lastResolvedTopic: "UTAR STRIDE25",
+                routeType: "general_public",
+            });
+        }
+
         const directPreReplies = [
             tryHandleVulgarity(rawMessage),
             tryGreetingReply(rawMessage, body?.language),
@@ -3213,6 +3232,10 @@ async function handleChat(
             pendingQuestion: pendingForRouter,
             language: body?.language,
         });
+        // UTAR STRIDE25 questions: the organisers' FAQ is in the General store.
+        if (mentionsStride25(rawMessage) || mentionsStride25(resolvedMessage)) {
+            Object.assign(routerResult, { agentId: "general", secondaryAgentId: null, needsClarification: false });
+        }
 
         const selectedAgent = getAgentById(routerResult.agentId);
         const secondaryAgent = routerResult.secondaryAgentId
