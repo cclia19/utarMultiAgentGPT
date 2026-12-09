@@ -20,11 +20,11 @@ import {
     RotateCcw,
     Trash2,
     Upload,
-    Users,
     X,
 } from "lucide-react";
 import UploadWizard, { type WizardTarget } from "./UploadWizard";
-import { AccountsPanel, ChangePassword } from "./Accounts";
+import { ChangePassword } from "./Accounts";
+import AdminNav from "../AdminNav";
 
 /**
  * Knowledge-base uploader (/upload → here). Each department signs in with
@@ -46,6 +46,12 @@ const ORIGIN: Record<Doc["origin"], { label: string; icon: any; style: string; h
     manual: { label: "Uploaded", icon: Upload, style: "bg-emerald-50 text-emerald-700 border-emerald-200", hint: "Uploaded by your department" },
     web: { label: "From website", icon: Globe, style: "bg-blue-50 text-blue-700 border-blue-200", hint: "Copied from a UTAR web page every month automatically" },
     portal: { label: "From portal", icon: Globe, style: "bg-violet-50 text-violet-700 border-violet-200", hint: "Copied from the UTAR portal automatically" },
+};
+const LEGACY_ORIGIN = {
+    label: "Old uploader",
+    icon: FileText,
+    style: "bg-zinc-50 text-zinc-600 border-zinc-200",
+    hint: "Uploaded with the previous uploader, before version history existed. Uploading a newer version adds it to the history from then on.",
 };
 const OUTCOME: Record<string, { label: string; style: string }> = {
     published: { label: "Published", style: "text-emerald-700" },
@@ -108,27 +114,22 @@ function Login({ onDone }: { onDone: () => void }) {
         }
     };
     return (
-        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-10">
-            <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2">
-                <div className="flex flex-col justify-between bg-gradient-to-br from-blue-700 to-indigo-600 p-8 text-white">
+        <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
+            <div className="grid w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-xl md:grid-cols-2">
+                <div className="flex flex-col justify-between bg-slate-900 p-8 text-white">
                     <div>
-                        <div className="text-sm font-medium text-blue-100">UTARCHAT</div>
+                        <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">UTARCHAT · Staff</div>
                         <h1 className="mt-1 text-2xl font-bold">Department document uploader</h1>
-                        <p className="mt-3 text-sm text-blue-100">Upload and update the official documents UTARCHAT uses to answer students and staff about your department.</p>
+                        <p className="mt-3 text-sm text-slate-300">Upload and update the official documents UTARCHAT uses to answer students and staff about your department.</p>
                     </div>
                     <div className="mt-8 space-y-3 text-sm">
-                        {[
-                            ["📄", "Upload the original Word or PDF"],
-                            ["✂️", "One topic per document"],
-                            ["👥", "Say who it is for and which campus"],
-                        ].map(([e, t]) => (
-                            <div key={t} className="flex items-center gap-3 rounded-xl bg-white/15 px-3 py-2">
-                                <span className="text-xl">{e}</span>
+                        {["Upload the original Word or PDF document", "One topic per document", "State who it applies to and which campus"].map((t) => (
+                            <div key={t} className="flex items-center gap-3 border-l-2 border-slate-500 pl-3 text-slate-200">
                                 {t}
                             </div>
                         ))}
                         <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-white underline underline-offset-4">
-                            <BookOpen className="h-4 w-4" /> Read the 5-minute upload guide
+                            <BookOpen className="h-4 w-4" /> Read the upload guide
                         </a>
                     </div>
                 </div>
@@ -151,7 +152,7 @@ function Login({ onDone }: { onDone: () => void }) {
                         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2.5" autoComplete="current-password" />
                     </label>
                     {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-                    <button disabled={busy || !username || !password} className="w-full rounded-xl bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-300">
+                    <button disabled={busy || !username || !password} className="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white hover:bg-slate-800 disabled:bg-zinc-300">
                         {busy ? "Signing in…" : "Sign in"}
                     </button>
                     <p className="text-xs text-zinc-500">Your username is your department&apos;s short name plus “chatbot”. No account or forgot your password? Ask the UTARCHAT admin.</p>
@@ -166,7 +167,7 @@ function Login({ onDone }: { onDone: () => void }) {
 export default function KnowledgeBaseAdmin() {
     const [authed, setAuthed] = useState<boolean | null>(null);
     const [user, setUser] = useState<User | null>(null);
-    const [tab, setTab] = useState<"documents" | "history" | "accounts">("documents");
+    const [tab, setTab] = useState<"documents" | "history">("documents");
     const [units, setUnits] = useState<Unit[]>([]);
     const [unitId, setUnitId] = useState("");
     const [docs, setDocs] = useState<Doc[]>([]);
@@ -246,7 +247,16 @@ export default function KnowledgeBaseAdmin() {
     const unit = useMemo(() => units.find((u) => u.id === unitId), [units, unitId]);
     const live = docs.filter((d) => d.liveVersion > 0);
     const removed = docs.filter((d) => !d.liveVersion);
-    const lastUpdated = docs.reduce<string | undefined>((a, d) => (!a || d.updatedAt > a ? d.updatedAt : a), undefined);
+    // One list: every file UTARCHAT reads for this department, newest first.
+    type Row = { kind: "doc"; doc: Doc; date: string } | { kind: "legacy"; legacy: Legacy; date: string };
+    const rows: Row[] = [
+        ...live.map((doc) => ({ kind: "doc" as const, doc, date: doc.updatedAt })),
+        ...legacy.map((l) => ({ kind: "legacy" as const, legacy: l, date: l.createTime ?? "" })),
+    ].sort((a, b) => b.date.localeCompare(a.date));
+    const SIX_MONTHS = 182 * 864e5;
+    const isOld = (iso: string) => Boolean(iso) && Date.now() - Date.parse(iso) > SIX_MONTHS;
+    const oldCount = rows.filter((r) => isOld(r.date)).length;
+    const lastUpdated = rows[0]?.date;
 
     const openHistory = async (doc: Doc) => {
         try {
@@ -278,7 +288,7 @@ export default function KnowledgeBaseAdmin() {
         const name = target.doc?.title ?? cleanName(target.legacy?.displayName ?? "this document");
         const question = target.doc
             ? `Remove “${name}” from UTARCHAT?\n\nStudents will no longer get answers from it. You can bring it back later from its History.`
-            : `Remove the old upload “${name}”?\n\nThe old uploader kept no copy, so it cannot be brought back. To swap it for the current file, press “Replace” instead.`;
+            : `Remove “${name}”?\n\nIt was uploaded with the old uploader, which kept no copy, so it cannot be brought back. To swap it for the current file, press “Upload newer version” instead.`;
         if (!confirm(question)) return;
         try {
             const { item } = await api<{ item: RunItem }>("/api/admin/kb/remove", {
@@ -313,16 +323,18 @@ export default function KnowledgeBaseAdmin() {
     const tabs = [
         ["documents", user?.admin ? "Documents" : "My documents", FileText],
         ["history", "Activity", History],
-        ...(user?.admin ? [["accounts", "Department accounts", Users] as const] : []),
     ] as const;
 
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-800">
+            {user?.admin && <AdminNav />}
             {/* header */}
             <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-lg text-white shadow">📚</div>
+                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white">
+                            <FileText className="h-5 w-5" />
+                        </div>
                         <div>
                             <div className="font-bold text-zinc-900">UTARCHAT document uploader</div>
                             <div className="text-xs text-zinc-500">
@@ -332,7 +344,7 @@ export default function KnowledgeBaseAdmin() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100">
+                        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                             <BookOpen className="h-4 w-4" /> Upload guide <ExternalLink className="h-3 w-3" />
                         </a>
                         {user && !user.admin && (
@@ -350,7 +362,7 @@ export default function KnowledgeBaseAdmin() {
                         <button
                             key={t}
                             onClick={() => setTab(t)}
-                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm ${tab === t ? "border-blue-600 font-semibold text-blue-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}
+                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm ${tab === t ? "border-slate-900 font-semibold text-slate-900" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}
                         >
                             <Icon className="h-4 w-4" /> {label}
                         </button>
@@ -380,7 +392,7 @@ export default function KnowledgeBaseAdmin() {
                     </div>
                 )}
                 {toast && (
-                    <div className={`flex items-start gap-3 rounded-2xl border p-4 text-sm shadow-sm ${toast.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"}`}>
+                    <div className={`flex items-start gap-3 rounded-lg border p-4 text-sm shadow-sm ${toast.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"}`}>
                         {toast.ok ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />}
                         <span className="flex-1">{toast.text}</span>
                         <button onClick={() => setToast(null)} className="text-zinc-400 hover:text-zinc-700" aria-label="Dismiss">
@@ -392,16 +404,16 @@ export default function KnowledgeBaseAdmin() {
                 {tab === "documents" && (
                     <>
                         {showWelcome && (
-                            <div className="flex flex-col gap-4 rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-600 p-6 text-white shadow sm:flex-row sm:items-center">
-                                <div className="text-5xl">👋</div>
+                            <div className="flex flex-col gap-4 rounded-xl border border-slate-300 bg-white p-5 sm:flex-row sm:items-center">
+                                <BookOpen className="h-8 w-8 shrink-0 text-slate-500" />
                                 <div className="flex-1">
-                                    <div className="text-lg font-bold">Welcome! First time here?</div>
-                                    <p className="text-sm text-blue-100">
-                                        Take 5 minutes to read the upload guide. It shows what to upload, which files work, and what a good document looks like, with examples.
+                                    <div className="font-semibold text-slate-900">Before your first upload</div>
+                                    <p className="text-sm text-slate-600">
+                                        Please read the upload guide. It explains what to upload, which files are accepted and how to prepare a document, with examples.
                                     </p>
                                 </div>
                                 <div className="flex gap-2">
-                                    <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow">
+                                    <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
                                         Open the guide
                                     </a>
                                     <button
@@ -413,9 +425,9 @@ export default function KnowledgeBaseAdmin() {
                                                 // ignore
                                             }
                                         }}
-                                        className="rounded-xl border border-white/40 px-4 py-2 text-sm text-white"
+                                        className="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700"
                                     >
-                                        Later
+                                        Dismiss
                                     </button>
                                 </div>
                             </div>
@@ -436,67 +448,29 @@ export default function KnowledgeBaseAdmin() {
                         )}
 
                         {!unit && user?.admin && (
-                            <div className="rounded-3xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center text-zinc-500">Choose a department to see its documents.</div>
+                            <div className="rounded-xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center text-zinc-500">Choose a department to see its documents.</div>
                         )}
 
                         {unit && (
                             <>
                                 {/* department summary */}
-                                <div className="flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
+                                <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
                                     <div className="flex-1">
                                         <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{unit.shortLabel}</div>
                                         <h1 className="text-xl font-bold text-zinc-900">{unit.name}</h1>
                                         <div className="mt-3 flex flex-wrap gap-3">
-                                            <Stat emoji="📗" value={live.length} label="documents live" />
-                                            <Stat emoji="📦" value={legacy.length} label="old uploads to replace" warn={legacy.length > 0} />
-                                            <Stat emoji="🕒" value={fmtDate(lastUpdated)} label="last update" />
+                                            <Stat value={rows.length} label="documents in UTARCHAT" />
+                                            <Stat value={fmtDate(lastUpdated)} label="latest upload" />
+                                            <Stat value={oldCount} label="older than 6 months" warn={oldCount > 0} />
                                         </div>
                                     </div>
                                     <button
                                         onClick={() => setWizard({ kind: "new" })}
-                                        className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-4 text-base font-semibold text-white shadow-md hover:bg-blue-700"
+                                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-6 py-3.5 text-base font-semibold text-white hover:bg-slate-800"
                                     >
                                         <Plus className="h-5 w-5" /> Upload a document
                                     </button>
                                 </div>
-
-                                {/* to-do: old uploads */}
-                                {legacy.length > 0 && (
-                                    <section className="rounded-3xl border-2 border-amber-200 bg-amber-50/60 p-5">
-                                        <div className="flex items-start gap-3">
-                                            <div className="text-3xl">📦</div>
-                                            <div>
-                                                <h2 className="font-bold text-amber-900">
-                                                    To do: {legacy.length} old upload{legacy.length > 1 ? "s" : ""} to replace
-                                                </h2>
-                                                <p className="text-sm text-amber-900/80">
-                                                    These came from the previous uploader, which kept no versions and did not check the files. Press <b>Replace</b> and upload the original Word or PDF
-                                                    file: the old one is removed once the new one is live.
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <ul className="mt-4 grid gap-2 md:grid-cols-2">
-                                            {legacy.map((l) => (
-                                                <li key={l.name} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-white p-3">
-                                                    <FileText className="h-5 w-5 shrink-0 text-amber-600" />
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="truncate text-sm font-medium text-zinc-900">{cleanName(l.displayName || l.name)}</div>
-                                                        <div className="text-xs text-zinc-500">uploaded {fmtDate(l.createTime)}</div>
-                                                    </div>
-                                                    <button
-                                                        onClick={() => setWizard({ kind: "replace", legacyName: l.name, title: cleanName(l.displayName || "") })}
-                                                        className="rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
-                                                    >
-                                                        Replace
-                                                    </button>
-                                                    <button onClick={() => remove({ legacy: l })} title="Remove" className="rounded-xl p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600">
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </button>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </section>
-                                )}
 
                                 {/* documents */}
                                 <section className="space-y-3">
@@ -511,38 +485,47 @@ export default function KnowledgeBaseAdmin() {
                                             <Loader2 className="h-6 w-6 animate-spin" />
                                         </div>
                                     )}
-                                    {!loading && live.length === 0 && (
-                                        <div className="rounded-3xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center">
-                                            <div className="text-5xl">📂</div>
+                                    {!loading && rows.length > 0 && (
+                                        <p className="text-sm text-zinc-500">
+                                            Everything UTARCHAT uses to answer about {unit.shortLabel}, newest first. Check the dates: if a document is outdated, upload a newer version or remove it.
+                                        </p>
+                                    )}
+                                    {!loading && rows.length === 0 && (
+                                        <div className="rounded-xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center">
+                                            <FileText className="mx-auto h-10 w-10 text-slate-300" />
                                             <div className="mt-2 font-semibold text-zinc-900">No documents yet</div>
                                             <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
                                                 Start with the documents students ask your office about most: procedures, forms, fees, schedules and contacts.
                                             </p>
-                                            <button onClick={() => setWizard({ kind: "new" })} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                                            <button onClick={() => setWizard({ kind: "new" })} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
                                                 <Plus className="h-4 w-4" /> Upload your first document
                                             </button>
                                         </div>
                                     )}
                                     {!loading &&
-                                        live.map((d) => {
-                                            const o = ORIGIN[d.origin];
+                                        rows.map((row) => {
+                                            const d = row.kind === "doc" ? row.doc : null;
+                                            const l = row.kind === "legacy" ? row.legacy : null;
+                                            const o = d ? ORIGIN[d.origin] : LEGACY_ORIGIN;
+                                            const title = d ? d.title : cleanName(l!.displayName || l!.name);
                                             return (
-                                                <div key={d.key} className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+                                                <div key={d ? d.key : l!.name} className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
                                                     <div className="flex min-w-0 flex-1 items-start gap-3">
                                                         <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${o.style}`}>
                                                             <o.icon className="h-5 w-5" />
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <div className="font-semibold text-zinc-900">{d.title}</div>
+                                                            <div className="font-semibold text-zinc-900">{title}</div>
                                                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+                                                                <span className="inline-flex items-center gap-1 font-medium text-zinc-700">
+                                                                    <Clock className="h-3 w-3" /> {fmtDate(row.date)}
+                                                                </span>
                                                                 <span title={o.hint} className={`rounded-full border px-2 py-0.5 ${o.style}`}>
                                                                     {o.label}
                                                                 </span>
-                                                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">● Live · version {d.liveVersion}</span>
-                                                                <span className="inline-flex items-center gap-1">
-                                                                    <Clock className="h-3 w-3" /> {fmtDate(d.updatedAt)}
-                                                                </span>
-                                                                {d.sourceUrl && (
+                                                                {d && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">● Live · version {d.liveVersion}</span>}
+                                                                {isOld(row.date) && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">Over 6 months old: still current?</span>}
+                                                                {d?.sourceUrl && (
                                                                     <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="truncate text-blue-600 underline">
                                                                         source page
                                                                     </a>
@@ -551,19 +534,24 @@ export default function KnowledgeBaseAdmin() {
                                                         </div>
                                                     </div>
                                                     <div className="flex flex-wrap gap-2">
-                                                        {d.origin === "manual" && (
+                                                        {(l || d?.origin === "manual") && (
                                                             <button
-                                                                onClick={() => setWizard({ kind: "version", key: d.key, title: d.title })}
-                                                                className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                                                                onClick={() => setWizard(d ? { kind: "version", key: d.key, title: d.title } : { kind: "replace", legacyName: l!.name, title })}
+                                                                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                                                             >
-                                                                <Upload className="h-3.5 w-3.5" /> New version
+                                                                <Upload className="h-3.5 w-3.5" /> Upload newer version
                                                             </button>
                                                         )}
-                                                        <button onClick={() => openHistory(d)} className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50">
-                                                            <History className="h-3.5 w-3.5" /> History
-                                                        </button>
-                                                        {d.origin === "manual" && (
-                                                            <button onClick={() => remove({ doc: d })} className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50">
+                                                        {d && (
+                                                            <button onClick={() => openHistory(d)} className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50">
+                                                                <History className="h-3.5 w-3.5" /> History
+                                                            </button>
+                                                        )}
+                                                        {(l || d?.origin === "manual") && (
+                                                            <button
+                                                                onClick={() => remove(d ? { doc: d } : { legacy: l! })}
+                                                                className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50"
+                                                            >
                                                                 <Trash2 className="h-3.5 w-3.5" /> Remove
                                                             </button>
                                                         )}
@@ -572,7 +560,7 @@ export default function KnowledgeBaseAdmin() {
                                             );
                                         })}
                                     {!loading && removed.length > 0 && (
-                                        <details className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
+                                        <details className="rounded-lg border border-zinc-200 bg-white p-4 text-sm">
                                             <summary className="cursor-pointer text-zinc-600">
                                                 {removed.length} removed document{removed.length > 1 ? "s" : ""} (can be brought back)
                                             </summary>
@@ -595,7 +583,6 @@ export default function KnowledgeBaseAdmin() {
                 )}
 
                 {tab === "history" && <Activity runs={runs} admin={Boolean(user?.admin)} onRefresh={loadRuns} />}
-                {tab === "accounts" && user?.admin && <AccountsPanel />}
             </main>
 
             {/* version history drawer */}
@@ -618,7 +605,7 @@ export default function KnowledgeBaseAdmin() {
                                 return (
                                     <li key={v.version} className="relative">
                                         <span className={`absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white ${isLive ? "bg-emerald-500" : "bg-zinc-300"}`} />
-                                        <div className={`rounded-2xl border p-3 ${isLive ? "border-emerald-300 bg-emerald-50" : "border-zinc-200"}`}>
+                                        <div className={`rounded-lg border p-3 ${isLive ? "border-emerald-300 bg-emerald-50" : "border-zinc-200"}`}>
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="font-semibold text-zinc-900">Version {v.version}</span>
                                                 {isLive && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">Live now</span>}
@@ -644,10 +631,9 @@ export default function KnowledgeBaseAdmin() {
     );
 }
 
-function Stat({ emoji, value, label, warn }: { emoji: string; value: number | string; label: string; warn?: boolean }) {
+function Stat({ value, label, warn }: { value: number | string; label: string; warn?: boolean }) {
     return (
-        <div className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${warn ? "border-amber-200 bg-amber-50" : "border-zinc-200 bg-zinc-50"}`}>
-            <span className="text-xl">{emoji}</span>
+        <div className={`rounded-lg border px-4 py-2 ${warn ? "border-amber-300 bg-amber-50" : "border-slate-200 bg-slate-50"}`}>
             <div>
                 <div className={`text-lg font-bold leading-none ${warn ? "text-amber-800" : "text-zinc-900"}`}>{value}</div>
                 <div className="text-xs text-zinc-500">{label}</div>
@@ -718,15 +704,15 @@ function Activity({ runs, admin, onRefresh }: { runs: Run[]; admin: boolean; onR
                 )}
             </div>
             {note && <p className="text-sm text-zinc-600">{note}</p>}
-            {runs.length === 0 && <div className="rounded-3xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center text-zinc-500">No activity yet.</div>}
+            {runs.length === 0 && <div className="rounded-xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center text-zinc-500">No activity yet.</div>}
             {runs.map((r) => {
                 const attention = r.items.filter((i) => i.outcome === "held" || i.outcome === "failed");
-                const kind = r.kind === "upload" ? "📤 Upload" : r.kind === "remove" ? "🗑️ Removal" : r.kind === "rollback" ? "↩️ Restore" : `🔄 ${r.kind}`;
+                const kind = r.kind === "upload" ? "Upload" : r.kind === "remove" ? "Removal" : r.kind === "rollback" ? "Restore" : r.kind === "sync" ? "Web sync" : r.kind;
                 return (
-                    <details key={r.id} className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm shadow-sm">
+                    <details key={r.id} className="rounded-lg border border-zinc-200 bg-white p-4 text-sm shadow-sm">
                         <summary className="cursor-pointer">
                             <span className="font-semibold">{kind}</span> · {fmtDateTime(r.startedAt)} · {r.items.length} item{r.items.length > 1 ? "s" : ""}
-                            {attention.length > 0 && <span className="text-amber-700"> · ⚠️ {attention.length} need a look</span>}
+                            {attention.length > 0 && <span className="text-amber-700"> · {attention.length} need attention</span>}
                         </summary>
                         <ul className="mt-2 space-y-1 text-xs">
                             {[...attention, ...r.items.filter((i) => !attention.includes(i))].map((i, n) => (
