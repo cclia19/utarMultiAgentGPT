@@ -8,7 +8,7 @@ export default function GuidePage() {
             <div className="mx-auto max-w-5xl space-y-4">
                 <UploadGuide />
                 <div className="text-center">
-                    <Link href="/upload" className="inline-block rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">
+                    <Link href="/upload" className="inline-block rounded-lg bg-utar-navy px-4 py-2 text-sm text-white">
                         Go to the uploader and sign in
                     </Link>
                 </div>

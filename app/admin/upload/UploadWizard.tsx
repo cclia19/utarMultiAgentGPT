@@ -52,10 +52,10 @@ function Choice({ on, onClick, icon: Icon, label, hint }: { on: boolean; onClick
         <button
             type="button"
             onClick={onClick}
-            className={`relative rounded-xl border-2 p-3 text-left transition ${on ? "border-slate-900 bg-slate-50" : "border-zinc-200 bg-white hover:border-zinc-300"}`}
+            className={`relative rounded-xl border-2 p-3 text-left transition ${on ? "border-utar-blue bg-utar-mist ring-1 ring-utar-blue" : "border-zinc-200 bg-white hover:border-zinc-300"}`}
         >
             {on && (
-                <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white">
+                <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-utar-navy text-white">
                     <Check className="h-3 w-3" />
                 </span>
             )}
@@ -177,7 +177,7 @@ export default function UploadWizard({
     const steps = ["About the document", "The file", "Check and upload"];
 
     return (
-        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-zinc-900/40 px-3 py-6 backdrop-blur-sm sm:py-12">
+        <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-utar-navy/40 px-3 py-6 backdrop-blur-sm sm:py-12">
             <div className="w-full max-w-2xl rounded-xl bg-white shadow-2xl">
                 <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-6 pb-4 pt-5">
                     <div>
@@ -193,7 +193,7 @@ export default function UploadWizard({
                 <div className="flex gap-2 px-6 pt-4">
                     {steps.map((s, i) => (
                         <div key={s} className="flex-1">
-                            <div className={`h-1.5 rounded-full ${i + 1 <= step ? "bg-slate-900" : "bg-zinc-200"}`} />
+                            <div className={`h-1.5 rounded-full ${i + 1 <= step ? "bg-utar-navy" : "bg-zinc-200"}`} />
                             <div className={`mt-1 text-xs ${i + 1 === step ? "font-semibold text-zinc-900" : "text-zinc-400"}`}>
                                 {i + 1 < step ? "✓ " : ""}
                                 {s}
@@ -378,7 +378,7 @@ export default function UploadWizard({
                             type="button"
                             disabled={Boolean(step === 1 ? detailsError : step2Error)}
                             onClick={() => setStep(step + 1)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-zinc-300"
+                            className="inline-flex items-center gap-1 rounded-lg bg-utar-navy px-5 py-2 text-sm font-semibold text-white hover:bg-utar-blue disabled:bg-zinc-300"
                         >
                             {(step === 1 ? detailsError : step2Error) || "Next"} <ArrowRight className="h-4 w-4" />
                         </button>
