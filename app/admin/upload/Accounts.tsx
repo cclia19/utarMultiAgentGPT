@@ -84,8 +84,8 @@ export function AccountsPanel() {
                 department privately (not in a group chat). They can change the password after signing in. {active} of {depts.length} departments have an active account.
             </div>
             {issued && (
-                <div className="rounded-xl border-2 border-blue-300 bg-blue-50 p-4">
-                    <div className="mb-2 text-sm font-semibold text-blue-900">Password for {issued.name}: shown only once</div>
+                <div className="rounded-xl border-2 border-slate-300 bg-slate-50 p-4">
+                    <div className="mb-2 text-sm font-semibold text-slate-900">Password for {issued.name}: shown only once</div>
                     <div className="flex flex-wrap items-center gap-3 font-mono text-sm">
                         <span>
                             Username: <b>{issued.username}</b>
@@ -95,11 +95,11 @@ export function AccountsPanel() {
                         </span>
                         <button
                             onClick={() => navigator.clipboard.writeText(`UTARCHAT uploader: ${location.origin}/admin/upload\nUsername: ${issued.username}\nPassword: ${issued.password}`)}
-                            className="inline-flex items-center gap-1 rounded border border-blue-300 bg-white px-2 py-0.5 font-sans text-xs"
+                            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2 py-0.5 font-sans text-xs"
                         >
                             <Copy className="h-3 w-3" /> Copy sign-in details
                         </button>
-                        <button onClick={() => setIssued(null)} className="font-sans text-xs text-blue-800 underline">
+                        <button onClick={() => setIssued(null)} className="font-sans text-xs text-slate-700 underline">
                             Done
                         </button>
                     </div>
@@ -108,7 +108,7 @@ export function AccountsPanel() {
             {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex flex-wrap items-center gap-2">
                 <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a department…" className="w-64 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm" />
-                <button onClick={createAll} disabled={busy === "all"} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+                <button onClick={createAll} disabled={busy === "all"} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50">
                     {busy === "all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} Create all accounts &amp; download master list
                 </button>
             </div>

@@ -1,99 +1,103 @@
-import { ArrowDown, ArrowRight, Check, LifeBuoy, X } from "lucide-react";
+import {
+    AlertCircle,
+    ArrowRight,
+    BookOpen,
+    CalendarClock,
+    Check,
+    CircleHelp,
+    Clock,
+    DollarSign,
+    FileCheck2,
+    FileText,
+    FormInput,
+    History,
+    LifeBuoy,
+    ListOrdered,
+    MessageSquare,
+    Phone,
+    RotateCcw,
+    Ruler,
+    ScanSearch,
+    Split,
+    Table2,
+    Trash2,
+    Upload,
+    Users,
+    X,
+} from "lucide-react";
 import { DOC_TYPES } from "@/lib/kb/uploadDetails";
 
 /**
- * "How to upload": a picture-first guide for department admin staff (no
- * technical background assumed). Shown before sign-in at
- * /admin/upload/guide and as the "Upload guide" tab after.
+ * Staff guide to the UTARCHAT document uploader. Formal in tone and design
+ * (the playful style is for the student chat). Shown at /admin/upload/guide
+ * without sign-in, and linked from the uploader.
  */
 
-const TYPE_EMOJI: Record<string, string> = {
-    procedure: "🪜",
-    guideline: "📏",
-    form: "📝",
-    fees: "💰",
-    schedule: "🗓️",
-    faq: "❓",
-    contacts: "📞",
-    handbook: "📘",
+const TYPE_ICON: Record<string, any> = {
+    procedure: ListOrdered,
+    guideline: Ruler,
+    form: FormInput,
+    fees: DollarSign,
+    schedule: CalendarClock,
+    faq: CircleHelp,
+    contacts: Phone,
+    handbook: BookOpen,
 };
 
 const SECTIONS = [
-    ["how", "How it works"],
+    ["how", "How UTARCHAT uses your documents"],
     ["what", "What to upload"],
-    ["files", "Which files"],
-    ["good", "A good document"],
-    ["steps", "Upload in 5 steps"],
-    ["update", "Keep it up to date"],
-    ["refused", "If it is refused"],
+    ["files", "Accepted file types"],
+    ["good", "Preparing a document"],
+    ["steps", "Uploading a document"],
+    ["update", "Keeping documents current"],
+    ["refused", "When an upload is refused"],
 ] as const;
 
-function Card({ id, emoji, title, subtitle, children }: { id: string; emoji: string; title: string; subtitle?: string; children: React.ReactNode }) {
+function Section({ n, id, title, intro, children }: { n: number; id: string; title: string; intro?: string; children: React.ReactNode }) {
     return (
-        <section id={id} className="scroll-mt-4 rounded-3xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
-            <div className="mb-5 flex items-start gap-3">
-                <span className="text-3xl leading-none sm:text-4xl" aria-hidden>
-                    {emoji}
-                </span>
-                <div>
-                    <h2 className="text-lg font-bold text-zinc-900 sm:text-xl">{title}</h2>
-                    {subtitle && <p className="text-sm text-zinc-500">{subtitle}</p>}
+        <section id={id} className="scroll-mt-4 rounded-xl border border-slate-200 bg-white">
+            <div className="border-b border-slate-200 px-6 py-4">
+                <div className="flex items-baseline gap-3">
+                    <span className="text-sm font-semibold text-slate-400">{String(n).padStart(2, "0")}</span>
+                    <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
                 </div>
+                {intro && <p className="mt-1 pl-9 text-sm text-slate-600">{intro}</p>}
             </div>
-            {children}
+            <div className="px-6 py-5">{children}</div>
         </section>
     );
 }
 
-/** A sheet of paper, for showing what a document looks like. */
-function Paper({ tone, label, lines, verdict }: { tone: "good" | "bad"; label: string; lines: React.ReactNode[]; verdict: string }) {
-    const good = tone === "good";
-    return (
-        <div className={`relative rounded-2xl border-2 p-4 ${good ? "border-emerald-300 bg-emerald-50/40" : "border-red-300 bg-red-50/40"}`}>
-            <span className={`absolute -top-3 left-4 rounded-full px-3 py-0.5 text-xs font-bold text-white ${good ? "bg-emerald-600" : "bg-red-600"}`}>
-                {good ? "✓ " : "✗ "}
-                {label}
-            </span>
-            <div className="mt-2 space-y-1.5 rounded-lg border border-zinc-200 bg-white p-3 font-serif text-[13px] text-zinc-700 shadow-sm">{lines.map((l, i) => <div key={i}>{l}</div>)}</div>
-            <p className={`mt-2 text-sm ${good ? "text-emerald-800" : "text-red-800"}`}>{verdict}</p>
-        </div>
-    );
+function Note({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "warn" }) {
+    const style = tone === "warn" ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-300 bg-slate-50 text-slate-800";
+    return <div className={`flex gap-3 border-l-4 px-4 py-3 text-sm ${style}`}>{children}</div>;
 }
 
-/** A small drawing of part of the upload page. */
+/** A schematic of part of the upload page. */
 function Screen({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="rounded-xl border border-zinc-300 bg-zinc-50 shadow-inner">
-            <div className="flex gap-1 border-b border-zinc-200 px-2 py-1.5">
-                <span className="h-2 w-2 rounded-full bg-red-300" />
-                <span className="h-2 w-2 rounded-full bg-amber-300" />
-                <span className="h-2 w-2 rounded-full bg-emerald-300" />
-            </div>
-            <div className="space-y-1.5 p-3">{children}</div>
-        </div>
-    );
+    return <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50 p-3">{children}</div>;
 }
 function Field({ label, value, on }: { label: string; value: string; on?: boolean }) {
     return (
-        <div className={`rounded-md border px-2 py-1.5 text-xs ${on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200" : "border-zinc-200 bg-white"}`}>
-            <div className="text-[10px] uppercase tracking-wide text-zinc-400">{label}</div>
-            <div className="text-zinc-800">{value}</div>
+        <div className={`rounded border px-2 py-1.5 text-xs ${on ? "border-slate-700 bg-white ring-1 ring-slate-700" : "border-slate-200 bg-white"}`}>
+            <div className="text-[10px] uppercase tracking-wide text-slate-400">{label}</div>
+            <div className="text-slate-800">{value}</div>
         </div>
     );
 }
-function Btn({ children, dark }: { children: React.ReactNode; dark?: boolean }) {
-    return <span className={`inline-block rounded-md px-2.5 py-1 text-xs font-medium ${dark ? "bg-zinc-900 text-white" : "border border-zinc-300 bg-white text-zinc-700"}`}>{children}</span>;
+function Btn({ children, primary }: { children: React.ReactNode; primary?: boolean }) {
+    return <span className={`inline-block rounded px-2.5 py-1 text-xs font-medium ${primary ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"}`}>{children}</span>;
 }
 
-function Step({ n, title, children, screen, tip }: { n: number; title: string; children: React.ReactNode; screen: React.ReactNode; tip?: string }) {
+function Step({ n, title, children, screen }: { n: number; title: string; children: React.ReactNode; screen: React.ReactNode }) {
     return (
-        <div className="grid gap-4 rounded-2xl border border-zinc-200 p-4 sm:grid-cols-[1fr_250px] sm:p-5">
+        <div className="grid gap-4 border-t border-slate-100 py-5 first:border-t-0 first:pt-0 sm:grid-cols-[1fr_240px]">
             <div className="flex gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold text-white shadow">{n}</span>
-                <div className="space-y-2">
-                    <h3 className="text-base font-bold text-zinc-900">{title}</h3>
-                    <div className="space-y-1.5 text-sm leading-relaxed text-zinc-700">{children}</div>
-                    {tip && <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">💡 {tip}</div>}
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-slate-900 text-sm font-semibold text-slate-900">{n}</span>
+                <div className="space-y-1.5 text-sm leading-relaxed text-slate-700">
+                    <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+                    {children}
                 </div>
             </div>
             <Screen>{screen}</Screen>
@@ -101,342 +105,358 @@ function Step({ n, title, children, screen, tip }: { n: number; title: string; c
     );
 }
 
-export default function UploadGuide({ compact = false }: { compact?: boolean }) {
+export default function UploadGuide() {
     return (
-        <div className="space-y-5">
-            {!compact && (
-                <header className="overflow-hidden rounded-3xl bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-600 p-6 text-white shadow sm:p-8">
-                    <div className="text-sm font-medium text-blue-100">📚 UTARCHAT upload guide · about 5 minutes</div>
-                    <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Help UTARCHAT answer questions about your department</h1>
-                    <p className="mt-2 max-w-2xl text-blue-100">
-                        UTARCHAT answers students and staff using the documents departments upload here, then UTAR&apos;s official web pages. If your document is clear and
-                        up to date, the answers will be too.
-                    </p>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                        {[
-                            ["📄", "Upload the original file", "The real Word or PDF, not a summary, scan or copy."],
-                            ["✂️", "One topic per document", "Bus charges and bus schedule are two uploads."],
-                            ["👥", "Say who it is for", "Students or staff? Which campus? From when?"],
-                        ].map(([e, t, d]) => (
-                            <div key={t} className="rounded-2xl bg-white/15 p-4 backdrop-blur">
-                                <div className="text-2xl">{e}</div>
-                                <div className="mt-1 font-semibold">{t}</div>
-                                <div className="text-sm text-blue-100">{d}</div>
-                            </div>
-                        ))}
-                    </div>
-                    <p className="mt-3 text-xs text-blue-200">These are the 3 golden rules. The rest of this guide explains them with examples.</p>
-                </header>
-            )}
+        <div className="space-y-5 text-slate-800">
+            <header className="rounded-xl bg-slate-900 px-6 py-7 text-white sm:px-8">
+                <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">UTARCHAT · Staff guide</div>
+                <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Uploading department documents</h1>
+                <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
+                    UTARCHAT answers students and staff using the documents departments upload, followed by UTAR&apos;s official web pages. The accuracy of its answers about your
+                    department depends on these documents being complete, clear and current.
+                </p>
+                <div className="mt-6 grid gap-px overflow-hidden rounded-lg bg-slate-700 sm:grid-cols-3">
+                    {[
+                        [FileCheck2, "Upload the original document", "The official Word or PDF file, not a summary, scan or copy."],
+                        [Split, "One topic per document", "For example, bus charges and the bus schedule as two separate uploads."],
+                        [Users, "State who it applies to", "Students or staff, which campus, and from which date."],
+                    ].map(([Icon, t, d]: any) => (
+                        <div key={t} className="bg-slate-800 p-4">
+                            <Icon className="h-5 w-5 text-slate-300" />
+                            <div className="mt-2 text-sm font-semibold">{t}</div>
+                            <div className="mt-0.5 text-xs leading-relaxed text-slate-400">{d}</div>
+                        </div>
+                    ))}
+                </div>
+            </header>
 
-            <nav className="flex flex-wrap gap-2">
-                {SECTIONS.map(([id, label], i) => (
-                    <a key={id} href={`#${id}`} className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-sm text-zinc-700 shadow-sm hover:border-blue-300 hover:text-blue-700">
-                        {i + 1}. {label}
-                    </a>
-                ))}
+            <nav className="rounded-xl border border-slate-200 bg-white px-6 py-4">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Contents</div>
+                <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                    {SECTIONS.map(([id, label], i) => (
+                        <li key={id}>
+                            <a href={`#${id}`} className="text-slate-700 hover:text-slate-900 hover:underline">
+                                <span className="mr-2 text-slate-400">{String(i + 1).padStart(2, "0")}</span>
+                                {label}
+                            </a>
+                        </li>
+                    ))}
+                </ol>
             </nav>
 
-            {/* 1 */}
-            <Card id="how" emoji="🔄" title="1. How it works" subtitle="Your document is the chatbot's only source about your department.">
-                <div className="grid items-center gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
+            <Section n={1} id="how" title="How UTARCHAT uses your documents">
+                <div className="grid items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
                     {[
-                        ["📄", "You upload", "the official Word or PDF file", "bg-blue-50 border-blue-200"],
-                        ["🔍", "UTARCHAT checks it", "that the text can be read, then stores it", "bg-violet-50 border-violet-200"],
-                        ["🙋", "A student asks", "“How do I book the UTAR bus?”", "bg-amber-50 border-amber-200"],
-                        ["✅", "UTARCHAT answers", "from your file, with your form numbers and contacts", "bg-emerald-50 border-emerald-200"],
-                    ].flatMap(([e, t, d, c], i) => [
-                        <div key={t} className={`rounded-2xl border p-4 text-center ${c}`}>
-                            <div className="text-3xl">{e}</div>
-                            <div className="mt-1 text-sm font-bold text-zinc-900">{t}</div>
-                            <div className="text-xs text-zinc-600">{d}</div>
+                        [Upload, "Department uploads", "The official Word or PDF file"],
+                        [ScanSearch, "UTARCHAT checks the file", "Confirms the text is readable, then stores it"],
+                        [MessageSquare, "A student asks", "“How do I book the UTAR bus?”"],
+                        [FileText, "UTARCHAT answers", "From your document, including form numbers and contacts"],
+                    ].flatMap(([Icon, t, d]: any, i) => [
+                        <div key={t} className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                            <Icon className="h-5 w-5 text-slate-600" />
+                            <div className="mt-2 text-sm font-semibold text-slate-900">{t}</div>
+                            <div className="text-xs text-slate-600">{d}</div>
                         </div>,
-                        i < 3 ? (
-                            <div key={`a${i}`} className="flex justify-center text-zinc-300">
-                                <ArrowRight className="hidden h-6 w-6 sm:block" />
-                                <ArrowDown className="h-6 w-6 sm:hidden" />
-                            </div>
-                        ) : null,
+                        i < 3 ? <ArrowRight key={`a${i}`} className="hidden h-5 w-5 self-center text-slate-300 sm:block" /> : null,
                     ])}
                 </div>
-                <div className="mt-4 rounded-2xl bg-zinc-900 p-4 text-sm text-zinc-100">
-                    <b className="text-white">⚠️ Remember:</b> the chatbot only knows what is <u>written</u> in your file. If the booking form number, the fee or the office phone number is not in
-                    the document, UTARCHAT cannot tell students.
+                <div className="mt-4">
+                    <Note>
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>
+                            UTARCHAT only knows what is <b>written in the document</b>. If a form number, fee or office telephone number is not in the file, it cannot be given to
+                            students.
+                        </span>
+                    </Note>
                 </div>
-            </Card>
+            </Section>
 
-            {/* 2 */}
-            <Card id="what" emoji="🗂️" title="2. What to upload" subtitle="Pick the type that fits when you upload. Examples below.">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {DOC_TYPES.map((t) => (
-                        <div key={t.id} className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4">
-                            <div className="text-3xl">{TYPE_EMOJI[t.id] ?? "📄"}</div>
-                            <div className="mt-1 text-sm font-bold text-zinc-900">{t.label}</div>
-                            <div className="mt-1 text-xs text-zinc-600">
-                                e.g. <i>{t.example}</i>
-                            </div>
-                        </div>
-                    ))}
+            <Section n={2} id="what" title="What to upload" intro="Choose the matching document type when uploading.">
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <table className="min-w-full text-sm">
+                        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th className="px-4 py-2">Document type</th>
+                                <th className="px-4 py-2">Example</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {DOC_TYPES.map((t) => {
+                                const Icon = TYPE_ICON[t.id] ?? FileText;
+                                return (
+                                    <tr key={t.id}>
+                                        <td className="px-4 py-2.5 font-medium text-slate-900">
+                                            <span className="inline-flex items-center gap-2">
+                                                <Icon className="h-4 w-4 text-slate-500" />
+                                                {t.label}
+                                            </span>
+                                        </td>
+                                        <td className="px-4 py-2.5 text-slate-600">{t.example}</td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
                 </div>
-                <p className="mt-3 text-sm text-zinc-600">
-                    Good things to upload: steps people follow, official guidelines and rules, forms (with how to fill them in and where to submit), fees, schedules, the questions
-                    your office answers again and again, and contacts, office hours and locations for each campus.
-                </p>
 
-                <h3 className="mb-3 mt-6 flex items-center gap-2 text-base font-bold text-red-700">
-                    <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs text-white">NEVER</span> Do not upload these
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <h3 className="mb-2 mt-6 text-sm font-semibold uppercase tracking-wide text-red-700">Do not upload</h3>
+                <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
                     {[
-                        ["🤖", "AI-written summaries", "or rewritten copies. Upload the original document itself."],
-                        ["📷", "Scans or photos", "of paper documents. The chatbot cannot read the text in a picture."],
-                        ["💻", "Text copied out of another system", "or program. It arrives full of codes and cannot be read."],
-                        ["🔒", "Personal data", "name lists, IC or student ID numbers, results."],
-                        ["🚧", "Drafts, minutes, internal memos", "or anything not yet approved."],
-                        ["🗑️", "Out-of-date versions", "Replace them instead (see section 6)."],
-                    ].map(([e, t, d]) => (
-                        <div key={t} className="flex gap-3 rounded-2xl border border-red-200 bg-red-50/50 p-4">
-                            <div className="relative text-3xl">
-                                {e}
-                                <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white">
-                                    <X className="h-3 w-3" />
-                                </span>
-                            </div>
-                            <div className="text-sm">
-                                <div className="font-bold text-zinc-900">{t}</div>
-                                <div className="text-zinc-600">{d}</div>
-                            </div>
-                        </div>
+                        ["AI-generated summaries or rewritten copies.", "Upload the original document itself."],
+                        ["Scans or photographs of paper documents.", "The text in an image cannot be read."],
+                        ["Text copied out of another system or program.", "It arrives full of codes and cannot be read."],
+                        ["Personal data.", "Name lists, IC or student ID numbers, results."],
+                        ["Drafts, minutes or internal memos.", "Only approved documents."],
+                        ["Superseded versions.", "Upload the newer version instead (section 6)."],
+                    ].map(([t, d]) => (
+                        <li key={t} className="flex gap-2">
+                            <X className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+                            <span>
+                                <b className="font-medium text-slate-900">{t}</b> <span className="text-slate-600">{d}</span>
+                            </span>
+                        </li>
                     ))}
-                </div>
-            </Card>
+                </ul>
+            </Section>
 
-            {/* 3 */}
-            <Card id="files" emoji="🚦" title="3. Which files work" subtitle="Green means go. Red means convert it first.">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    {[
-                        ["🟢", "Word (.docx)", "BEST", "Tables stay row by row. Pictures are left out, so put important information in words.", "border-emerald-300 bg-emerald-50"],
-                        ["🟢", "PDF", "YES", "Must be saved from Word, not scanned. Up to 4 MB. Test: can you highlight the text with your mouse?", "border-emerald-300 bg-emerald-50"],
-                        ["🟢", "Text, Markdown, web page", "YES", ".txt, .md, .html", "border-emerald-300 bg-emerald-50"],
-                        ["🔴", "Excel, PowerPoint, images", "NO", "Save as PDF first (File → Save As → PDF), or copy the table into Word.", "border-red-300 bg-red-50"],
-                    ].map(([light, name, verdict, note, c]) => (
-                        <div key={name} className={`rounded-2xl border-2 p-4 ${c}`}>
-                            <div className="flex items-center justify-between">
-                                <span className="text-2xl">{light}</span>
-                                <span className="text-xs font-bold tracking-wide text-zinc-600">{verdict}</span>
-                            </div>
-                            <div className="mt-2 font-bold text-zinc-900">{name}</div>
-                            <div className="mt-1 text-sm text-zinc-600">{note}</div>
-                        </div>
-                    ))}
-                </div>
-            </Card>
-
-            {/* 4 */}
-            <Card id="good" emoji="⭐" title="4. What a good document looks like" subtitle="Three habits make the biggest difference.">
-                <div className="grid gap-4 lg:grid-cols-3">
-                    <div className="rounded-2xl bg-zinc-50 p-4">
-                        <div className="text-sm font-bold">✂️ One topic per document</div>
-                        <div className="my-3 flex items-center justify-center gap-2 text-center text-xs">
-                            <div className="rounded-lg border-2 border-red-300 bg-white px-2 py-3">
-                                📄 Bus
-                                <br />
-                                everything
-                            </div>
-                            <ArrowRight className="h-4 w-4 text-zinc-400" />
-                            <div className="space-y-1">
-                                <div className="rounded-lg border-2 border-emerald-300 bg-white px-2 py-1">📄 Bus Rental Charges</div>
-                                <div className="rounded-lg border-2 border-emerald-300 bg-white px-2 py-1">📄 Bus Schedule</div>
-                            </div>
-                        </div>
-                        <p className="text-sm text-zinc-600">Two uploads, not one file with everything. A student asking about charges then gets the charges, not the timetable.</p>
-                    </div>
-                    <div className="rounded-2xl bg-zinc-50 p-4">
-                        <div className="text-sm font-bold">👥 Say who it applies to</div>
-                        <div className="my-3 flex flex-wrap justify-center gap-1.5 text-xs">
-                            {["Students", "Staff", "Kampar", "Sungai Long", "Undergraduate", "Postgraduate", "Foundation"].map((x) => (
-                                <span key={x} className="rounded-full border border-blue-200 bg-white px-2 py-0.5 text-blue-800">
-                                    {x}
-                                </span>
+            <Section n={3} id="files" title="Accepted file types">
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <table className="min-w-full text-sm">
+                        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th className="px-4 py-2">File</th>
+                                <th className="px-4 py-2">Accepted</th>
+                                <th className="px-4 py-2">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {[
+                                ["Word (.docx)", "Recommended", true, "Tables are kept row by row. Images are not read, so put important information in text."],
+                                ["PDF", "Yes", true, "Must be saved from Word, not scanned. Maximum 4 MB. Check: the text can be selected with the mouse."],
+                                ["Text, Markdown, web page", "Yes", true, ".txt, .md, .html"],
+                                ["Excel, PowerPoint, images", "No", false, "Save as PDF first (File → Save As → PDF), or copy the table into Word."],
+                            ].map(([name, verdict, ok, note]: any) => (
+                                <tr key={name}>
+                                    <td className="px-4 py-2.5 font-medium text-slate-900">{name}</td>
+                                    <td className="px-4 py-2.5">
+                                        <span className={`inline-flex items-center gap-1 text-xs font-semibold ${ok ? "text-emerald-700" : "text-red-700"}`}>
+                                            {ok ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
+                                            {verdict}
+                                        </span>
+                                    </td>
+                                    <td className="px-4 py-2.5 text-slate-600">{note}</td>
+                                </tr>
                             ))}
+                        </tbody>
+                    </table>
+                </div>
+            </Section>
+
+            <Section n={4} id="good" title="Preparing a document">
+                <div className="grid gap-4 md:grid-cols-3">
+                    {[
+                        [
+                            Split,
+                            "One topic per document",
+                            "Upload “Bus Rental Charges” and “Bus Schedule” separately, not as one combined file. A question about charges then returns the charges, not the timetable.",
+                        ],
+                        [
+                            Users,
+                            "State who it applies to",
+                            "Students or staff; Kampar or Sungai Long; undergraduate, postgraduate or Foundation. The upload form asks for this, and UTARCHAT states it in its answers.",
+                        ],
+                        [
+                            Table2,
+                            "Include the details people ask for",
+                            "Numbered steps, form numbers (e.g. FM-DGS-100), fees, deadlines, office location, telephone and email. Use real tables, not images of tables.",
+                        ],
+                    ].map(([Icon, t, d]: any) => (
+                        <div key={t} className="rounded-lg border border-slate-200 p-4">
+                            <Icon className="h-5 w-5 text-slate-600" />
+                            <div className="mt-2 text-sm font-semibold text-slate-900">{t}</div>
+                            <p className="mt-1 text-sm leading-relaxed text-slate-600">{d}</p>
                         </div>
-                        <p className="text-sm text-zinc-600">The upload form asks for this, and the chatbot repeats it in its answers, so nobody applies a Kampar rule at Sungai Long.</p>
+                    ))}
+                </div>
+
+                <h3 className="mb-3 mt-6 text-sm font-semibold uppercase tracking-wide text-slate-500">Example</h3>
+                <div className="grid gap-4 md:grid-cols-2">
+                    <div className="rounded-lg border border-red-200">
+                        <div className="border-b border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-red-700">Difficult to answer from</div>
+                        <div className="space-y-1 p-4 font-serif text-sm text-slate-700">
+                            <div className="font-semibold">Notice 3 (final) v2</div>
+                            <div>Please refer to the attached form.</div>
+                            <div className="inline-block border border-dashed border-slate-300 px-2 py-2 font-sans text-xs text-slate-400">[image of a fee table]</div>
+                        </div>
+                        <p className="border-t border-red-100 px-4 py-2 text-xs text-slate-600">Unclear title; the steps are in another file; the fees are an image that cannot be read.</p>
                     </div>
-                    <div className="rounded-2xl bg-zinc-50 p-4">
-                        <div className="text-sm font-bold">🔢 Include the details people ask for</div>
-                        <ul className="my-3 grid grid-cols-2 gap-1 text-xs text-zinc-700">
-                            {["Numbered steps", "Form numbers (FM-DGS-100)", "Fees", "Deadlines", "Office & location", "Phone & email"].map((x) => (
-                                <li key={x} className="flex items-center gap-1">
-                                    <Check className="h-3 w-3 text-emerald-600" />
-                                    {x}
-                                </li>
+                    <div className="rounded-lg border border-emerald-200">
+                        <div className="border-b border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">Easy to answer from</div>
+                        <div className="space-y-1 p-4 font-serif text-sm text-slate-700">
+                            <div className="font-semibold">Procedure for Booking of UTAR Vehicle (2026)</div>
+                            <div>1. Fill in form FM-DGS-100 and submit it to the DGS office…</div>
+                            <div>Contact: DGS Kampar office: telephone, email, office hours</div>
+                        </div>
+                        <p className="border-t border-emerald-100 px-4 py-2 text-xs text-slate-600">Official title and year; numbered steps with the form number; contact details.</p>
+                    </div>
+                </div>
+            </Section>
+
+            <Section n={5} id="steps" title="Uploading a document" intro="The panels on the right show the relevant part of the upload page.">
+                <Step
+                    n={1}
+                    title="Sign in with your department account"
+                    screen={
+                        <>
+                            <Field label="Username" value="dgskprchatbot" on />
+                            <Field label="Password" value="••••••••••" />
+                            <div className="text-right">
+                                <Btn primary>Sign in</Btn>
+                            </div>
+                        </>
+                    }
+                >
+                    <p>
+                        The username is the department&apos;s short name followed by “chatbot”, for example <b>dgskprchatbot</b> (DGS Kampar), <b>dgsslchatbot</b> (DGS Sungai
+                        Long) or <b>fictchatbot</b> (FICT). The first password is issued by the UTARCHAT administrator.
+                    </p>
+                    <p>Change the password after the first sign-in (“Change password”, top right).</p>
+                </Step>
+                <Step
+                    n={2}
+                    title="Describe the document"
+                    screen={
+                        <>
+                            <Field label="Document type" value="Procedure / how-to" on />
+                            <Field label="Applies to" value="Students and staff" on />
+                            <Field label="Campus" value="Kampar campus" on />
+                            <Field label="Effective from" value="01/10/2026" />
+                        </>
+                    }
+                >
+                    <p>Press “Upload a document”. Select the document type, who it applies to and the campus. Enter the effective and expiry dates if the document has them.</p>
+                </Step>
+                <Step
+                    n={3}
+                    title="Select the file and enter the title"
+                    screen={
+                        <>
+                            <Field label="File" value="UTAR-Bus-Booking.docx" on />
+                            <div className="rounded border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-xs text-emerald-800">Readable · 4,210 characters</div>
+                            <Field label="Title" value="Procedure for Booking of UTAR Bus (2026)" on />
+                        </>
+                    }
+                >
+                    <p>The page reads the file immediately and shows the text UTARCHAT will use. Check that it is the correct file.</p>
+                    <p>If a red message appears instead, the file cannot be read; see section 7. Use the document&apos;s official title and year, not the file name.</p>
+                </Step>
+                <Step
+                    n={4}
+                    title="Confirm and upload"
+                    screen={
+                        <>
+                            <div className="text-xs text-slate-700">☑ Official document, not a summary</div>
+                            <div className="text-xs text-slate-700">☑ Current, approved version</div>
+                            <div className="text-xs text-slate-700">☑ No personal data</div>
+                            <div className="text-right">
+                                <Btn primary>Upload now</Btn>
+                            </div>
+                        </>
+                    }
+                >
+                    <p>Confirm that the document is official, current and contains no personal data, and enter your name for the version history. Keep the page open until the confirmation message appears.</p>
+                </Step>
+                <Step
+                    n={5}
+                    title="Verify in UTARCHAT"
+                    screen={
+                        <>
+                            <div className="ml-auto w-fit rounded bg-slate-800 px-2.5 py-1 text-xs text-white">How do I book the UTAR bus?</div>
+                            <div className="w-fit rounded border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700">Fill in the booking form and…</div>
+                        </>
+                    }
+                >
+                    <p>Shortly afterwards, ask UTARCHAT a question the document answers. If the answer is incomplete, check that the information is written in the document, then upload a newer version.</p>
+                </Step>
+            </Section>
+
+            <Section n={6} id="update" title="Keeping documents current" intro="Every file UTARCHAT uses for your department is listed on your page with its date. Review the list and act on anything outdated.">
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <table className="min-w-full text-sm">
+                        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th className="px-4 py-2">Situation</th>
+                                <th className="px-4 py-2">Action</th>
+                                <th className="px-4 py-2">Result</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {[
+                                [Upload, "The document has changed", "Upload newer version", "The new version is used at once. Earlier versions are kept in History."],
+                                [RotateCcw, "A mistake was uploaded", "History → Make live again", "Any earlier version is restored."],
+                                [Trash2, "The document is no longer valid", "Remove", "UTARCHAT stops using it. It can be restored from History."],
+                                [History, "The file is marked “Old uploader”", "Upload newer version", "Uploaded before version history existed. The newer version replaces it and is tracked from then on."],
+                            ].map(([Icon, situation, action, result]: any) => (
+                                <tr key={situation}>
+                                    <td className="px-4 py-3 font-medium text-slate-900">
+                                        <span className="inline-flex items-center gap-2">
+                                            <Icon className="h-4 w-4 text-slate-500" />
+                                            {situation}
+                                        </span>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                        <Btn>{action}</Btn>
+                                    </td>
+                                    <td className="px-4 py-3 text-slate-600">{result}</td>
+                                </tr>
                             ))}
-                        </ul>
-                        <p className="text-sm text-zinc-600">Use real tables, not pictures of tables.</p>
-                    </div>
+                        </tbody>
+                    </table>
                 </div>
+                <div className="mt-4">
+                    <Note tone="warn">
+                        <Clock className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>
+                            <b>At the start of every trimester</b>, review your documents. Schedules, fees and deadlines change most often. Documents older than six months are
+                            marked on your page for review.
+                        </span>
+                    </Note>
+                </div>
+            </Section>
 
-                <div className="mt-6 grid gap-5 md:grid-cols-2">
-                    <Paper
-                        tone="bad"
-                        label="Hard to answer from"
-                        lines={[<b key="t">Notice 3 (final) v2</b>, "Please refer to the attached form.", <span key="p" className="inline-block rounded bg-zinc-200 px-2 py-3 text-xs text-zinc-500">🖼️ photo of a fee table</span>]}
-                        verdict="Unclear title, the steps are in another file, and the fees are a picture the chatbot cannot read."
-                    />
-                    <Paper
-                        tone="good"
-                        label="Easy to answer from"
-                        lines={[
-                            <b key="t">Procedure for Booking of UTAR Vehicle (2026)</b>,
-                            "1. Fill in form FM-DGS-100 and submit it to the DGS office…",
-                            "Contact: DGS Kampar office: phone, email, office hours",
-                        ]}
-                        verdict="Official name and year, numbered steps with the form number, and who to contact."
-                    />
+            <Section n={7} id="refused" title="When an upload is refused" intro="The message on screen states the reason.">
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <table className="min-w-full text-sm">
+                        <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th className="px-4 py-2">Message</th>
+                                <th className="px-4 py-2">Cause</th>
+                                <th className="px-4 py-2">What to do</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                            {[
+                                ["Almost no text could be read", "The file is a scan or an image.", "Upload the original Word file, or a PDF saved from Word."],
+                                ["Full of escape codes / lines wrapped in quotes", "The text was saved by a computer program.", "Upload the original document."],
+                                ["Broken characters", "The file was saved with the wrong encoding.", "Save it again as Word or PDF and upload that."],
+                                ["Letters split apart (U T A R)", "The PDF was produced in an unusual way.", "Save the PDF again from Word, or upload the Word file."],
+                                ["PDF is larger than 4 MB", "The file is too large.", "Upload the Word file, or split the PDF."],
+                            ].map(([msg, cause, fix]) => (
+                                <tr key={msg}>
+                                    <td className="px-4 py-3 font-medium text-red-700">{msg}</td>
+                                    <td className="px-4 py-3 text-slate-600">{cause}</td>
+                                    <td className="px-4 py-3 text-slate-800">{fix}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
                 </div>
-            </Card>
+            </Section>
 
-            {/* 5 */}
-            <Card id="steps" emoji="🪜" title="5. Upload in 5 steps" subtitle="The drawings on the right show where to click.">
-                <div className="space-y-3">
-                    <Step
-                        n={1}
-                        title="Sign in with your department's account"
-                        tip="Change the password after your first sign-in: “Change password”, top right."
-                        screen={
-                            <>
-                                <Field label="Username" value="dgskprchatbot" on />
-                                <Field label="Password" value="••••••••••" />
-                                <div className="text-center">
-                                    <Btn dark>Sign in</Btn>
-                                </div>
-                            </>
-                        }
-                    >
-                        <p>
-                            Your username is your department&apos;s short name plus “chatbot”. For example <b>dgskprchatbot</b> (DGS Kampar), <b>dgsslchatbot</b> (DGS Sungai Long) or{" "}
-                            <b>fictchatbot</b> (FICT).
-                        </p>
-                        <p>The UTARCHAT admin gives you the first password.</p>
-                    </Step>
-                    <Step
-                        n={2}
-                        title="Describe the document"
-                        screen={
-                            <>
-                                <Field label="What kind of document" value="Procedure / how-to" on />
-                                <Field label="Who is it for" value="Students and staff" on />
-                                <Field label="Which campus" value="Kampar campus" on />
-                                <Field label="Effective from" value="01/10/2026" />
-                            </>
-                        }
-                    >
-                        <p>Choose the type, who it is for and the campus. If the document has them, add the date it starts and the date it ends.</p>
-                    </Step>
-                    <Step
-                        n={3}
-                        title="Give it a clear title and choose the file"
-                        tip="If you see a red message instead, the file cannot be read. Section 7 tells you what to do."
-                        screen={
-                            <>
-                                <Field label="Title" value="Procedure for Booking of UTAR Bus (2026)" on />
-                                <Field label="File" value="UTAR-Bus-Booking.docx" on />
-                                <div className="rounded-md border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-xs text-emerald-800">✓ Readable · 4,210 characters</div>
-                            </>
-                        }
-                    >
-                        <p>Use the document&apos;s official name and year.</p>
-                        <p>The page reads the file straight away and shows a green box with what UTARCHAT will see. Glance at it to check it is the right file.</p>
-                    </Step>
-                    <Step
-                        n={4}
-                        title="Tick the checklist and press Upload"
-                        screen={
-                            <>
-                                <div className="text-xs text-zinc-700">☑ Official document, not a summary</div>
-                                <div className="text-xs text-zinc-700">☑ Current, approved version</div>
-                                <div className="text-xs text-zinc-700">☑ No personal data</div>
-                                <div className="text-center">
-                                    <Btn dark>Upload</Btn>
-                                </div>
-                            </>
-                        }
-                    >
-                        <p>Confirm it is the official, current version and has no personal data. Saving takes about a minute; keep the page open until you see the green message.</p>
-                    </Step>
-                    <Step
-                        n={5}
-                        title="Test it in UTARCHAT"
-                        screen={
-                            <>
-                                <div className="ml-auto w-fit rounded-2xl rounded-br-sm bg-blue-600 px-3 py-1.5 text-xs text-white">How do I book the UTAR bus?</div>
-                                <div className="w-fit rounded-2xl rounded-bl-sm bg-white px-3 py-1.5 text-xs text-zinc-700 shadow-sm">Fill in the booking form and…</div>
-                            </>
-                        }
-                    >
-                        <p>A few minutes later, ask the chatbot a question your document answers.</p>
-                        <p>If the answer is wrong or missing, check that the detail is actually written in the document, then upload a new version.</p>
-                    </Step>
-                </div>
-            </Card>
-
-            {/* 6 */}
-            <Card id="update" emoji="🔁" title="6. Keep it up to date" subtitle="Find the situation, press the button.">
-                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-                    {[
-                        ["✏️", "The document changed", "New version", "Press it next to the document and upload the new file. Students get the new one at once; the old one is kept in History."],
-                        ["↩️", "I made a mistake", "History → Make live again", "Brings back any earlier version in one click."],
-                        ["🚫", "It is no longer valid", "Remove", "Takes it out of the chatbot. You can still bring it back from History."],
-                        ["📦", "It came from the old uploader", "Replace with new version", "Old uploads are listed under your documents. Upload the original file to replace each one."],
-                    ].map(([e, situation, button, what]) => (
-                        <div key={situation} className="flex flex-col rounded-2xl border border-zinc-200 p-4">
-                            <div className="text-3xl">{e}</div>
-                            <div className="mt-1 text-sm text-zinc-500">If…</div>
-                            <div className="font-bold text-zinc-900">{situation}</div>
-                            <div className="my-2 text-sm text-zinc-500">press</div>
-                            <div>
-                                <Btn>{button}</Btn>
-                            </div>
-                            <p className="mt-2 text-sm text-zinc-600">{what}</p>
-                        </div>
-                    ))}
-                </div>
-                <div className="mt-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                    <span className="text-3xl">🗓️</span>
-                    <span>
-                        <b>Every new trimester:</b> look through your documents. Schedules, fees and deadlines change most often.
-                    </span>
-                </div>
-            </Card>
-
-            {/* 7 */}
-            <Card id="refused" emoji="🛑" title="7. If your upload is refused" subtitle="The red message tells you why. Here is what to do.">
-                <div className="overflow-hidden rounded-2xl border border-zinc-200">
-                    {[
-                        ["“Almost no text could be read”", "It is a scan or a picture.", "Upload the original Word file, or a PDF saved from Word."],
-                        ["“Full of escape codes” or “wrapped in quotes”", "The text was saved by a computer program.", "Upload the original document instead."],
-                        ["“Broken characters”", "The file was saved with the wrong settings.", "Save it again as Word or PDF and upload that."],
-                        ["“Letters are split apart” (U T A R)", "The PDF was made in an unusual way.", "Save the PDF again from Word, or upload the Word file."],
-                        ["“PDF is larger than 4 MB”", "The file is too big.", "Upload the Word file instead, or split the PDF."],
-                    ].map(([msg, why, fix], i) => (
-                        <div key={msg} className={`grid gap-2 p-4 text-sm sm:grid-cols-[1.2fr_1fr_1.3fr] ${i % 2 ? "bg-zinc-50" : "bg-white"}`}>
-                            <div className="font-semibold text-red-700">🔴 {msg}</div>
-                            <div className="text-zinc-600">{why}</div>
-                            <div className="flex gap-1.5 text-zinc-800">
-                                <span>👉</span>
-                                {fix}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </Card>
-
-            <div className="flex items-center gap-4 rounded-3xl border border-blue-200 bg-blue-50 p-5">
-                <LifeBuoy className="h-10 w-10 shrink-0 text-blue-600" />
-                <div className="text-sm text-blue-900">
-                    <b className="text-base">Need help?</b>
-                    <br />
-                    For a new account, a forgotten password or any question, contact the UTARCHAT admin.
+            <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white px-6 py-4">
+                <LifeBuoy className="h-6 w-6 shrink-0 text-slate-500" />
+                <div className="text-sm text-slate-700">
+                    <b className="text-slate-900">Support.</b> For a new account, a password reset or any question about the uploader, contact the UTARCHAT administrator.
                 </div>
             </div>
         </div>

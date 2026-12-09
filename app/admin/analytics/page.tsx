@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Loader2, Lock, LogOut, Search } from "lucide-react";
+import AdminNav from "../AdminNav";
 import {
     COLORS,
     Heatmap,
@@ -234,6 +235,8 @@ export default function AnalyticsPage() {
     const nDays = summary ? daysBetween(summary.range.from, summary.range.to) : 1;
 
     return (
+        <>
+        <AdminNav />
         <main className="min-h-screen bg-zinc-50 px-4 py-6 sm:px-8">
             <div className="mx-auto max-w-6xl space-y-5">
                 <header className="flex flex-wrap items-end justify-between gap-4">
@@ -451,5 +454,6 @@ export default function AnalyticsPage() {
                 </Card>
             </div>
         </main>
+        </>
     );
 }

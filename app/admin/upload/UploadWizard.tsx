@@ -1,7 +1,30 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, FileUp, Loader2, X } from "lucide-react";
+import {
+    AlertTriangle,
+    ArrowLeft,
+    ArrowRight,
+    BookOpen,
+    Briefcase,
+    Building2,
+    CalendarClock,
+    Check,
+    CheckCircle2,
+    CircleHelp,
+    DollarSign,
+    FileUp,
+    FormInput,
+    Globe,
+    GraduationCap,
+    ListOrdered,
+    Loader2,
+    MapPin,
+    Phone,
+    Ruler,
+    Users,
+    X,
+} from "lucide-react";
 import { convertUpload } from "@/lib/kb/convert";
 import { unreadableReason } from "@/lib/kb/readability";
 import { AUDIENCES, CAMPUSES, DOC_TYPES, detailsProblem } from "@/lib/kb/uploadDetails";
@@ -18,25 +41,25 @@ export type WizardTarget =
 
 type Result = { ok: boolean; text: string };
 
-const TYPE_EMOJI: Record<string, string> = { procedure: "🪜", guideline: "📏", form: "📝", fees: "💰", schedule: "🗓️", faq: "❓", contacts: "📞", handbook: "📘" };
-const AUDIENCE_EMOJI: Record<string, string> = { students: "🎓", staff: "💼", both: "👥", public: "🌏" };
-const CAMPUS_EMOJI: Record<string, string> = { kampar: "🏞️", "sungai-long": "🏙️", both: "🏫" };
+const TYPE_ICON: Record<string, any> = { procedure: ListOrdered, guideline: Ruler, form: FormInput, fees: DollarSign, schedule: CalendarClock, faq: CircleHelp, contacts: Phone, handbook: BookOpen };
+const AUDIENCE_ICON: Record<string, any> = { students: GraduationCap, staff: Briefcase, both: Users, public: Globe };
+const CAMPUS_ICON: Record<string, any> = { kampar: MapPin, "sungai-long": MapPin, both: Building2 };
 
 const fmtSize = (n: number) => (n > 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} kB`);
 
-function Choice({ on, onClick, emoji, label, hint }: { on: boolean; onClick: () => void; emoji: string; label: string; hint?: string }) {
+function Choice({ on, onClick, icon: Icon, label, hint }: { on: boolean; onClick: () => void; icon: any; label: string; hint?: string }) {
     return (
         <button
             type="button"
             onClick={onClick}
-            className={`relative rounded-xl border-2 p-3 text-left transition ${on ? "border-blue-600 bg-blue-50 shadow-sm" : "border-zinc-200 bg-white hover:border-zinc-300"}`}
+            className={`relative rounded-xl border-2 p-3 text-left transition ${on ? "border-slate-900 bg-slate-50" : "border-zinc-200 bg-white hover:border-zinc-300"}`}
         >
             {on && (
-                <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
+                <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-white">
                     <Check className="h-3 w-3" />
                 </span>
             )}
-            <div className="text-2xl">{emoji}</div>
+            <Icon className={`h-5 w-5 ${on ? "text-slate-900" : "text-slate-500"}`} />
             <div className="mt-1 text-sm font-semibold text-zinc-900">{label}</div>
             {hint && <div className="text-xs text-zinc-500">{hint}</div>}
         </button>
@@ -150,15 +173,15 @@ export default function UploadWizard({
         }
     };
 
-    const heading = target.kind === "new" ? `Upload a document to ${unit.shortLabel}` : target.kind === "version" ? `New version of “${target.title}”` : `Replace the old upload “${target.title}”`;
+    const heading = target.kind === "new" ? `Upload a document to ${unit.shortLabel}` : target.kind === "version" ? `New version of “${target.title}”` : `Newer version of “${target.title}”`;
     const steps = ["About the document", "The file", "Check and upload"];
 
     return (
         <div className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-zinc-900/40 px-3 py-6 backdrop-blur-sm sm:py-12">
-            <div className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl">
+            <div className="w-full max-w-2xl rounded-xl bg-white shadow-2xl">
                 <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-6 pb-4 pt-5">
                     <div>
-                        <div className="text-xs font-medium uppercase tracking-wide text-blue-600">Step {step} of 3</div>
+                        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Step {step} of 3</div>
                         <h2 className="text-lg font-bold text-zinc-900">{heading}</h2>
                     </div>
                     <button onClick={onClose} className="rounded-full p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700" aria-label="Close">
@@ -170,7 +193,7 @@ export default function UploadWizard({
                 <div className="flex gap-2 px-6 pt-4">
                     {steps.map((s, i) => (
                         <div key={s} className="flex-1">
-                            <div className={`h-1.5 rounded-full ${i + 1 <= step ? "bg-blue-600" : "bg-zinc-200"}`} />
+                            <div className={`h-1.5 rounded-full ${i + 1 <= step ? "bg-slate-900" : "bg-zinc-200"}`} />
                             <div className={`mt-1 text-xs ${i + 1 === step ? "font-semibold text-zinc-900" : "text-zinc-400"}`}>
                                 {i + 1 < step ? "✓ " : ""}
                                 {s}
@@ -186,7 +209,7 @@ export default function UploadWizard({
                                 <div className="mb-2 text-sm font-semibold text-zinc-900">What kind of document is it?</div>
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                     {DOC_TYPES.map((t) => (
-                                        <Choice key={t.id} on={docType === t.id} onClick={() => setDocType(t.id)} emoji={TYPE_EMOJI[t.id]} label={t.label} />
+                                        <Choice key={t.id} on={docType === t.id} onClick={() => setDocType(t.id)} icon={TYPE_ICON[t.id]} label={t.label} />
                                     ))}
                                 </div>
                                 {docType && <p className="mt-1.5 text-xs text-zinc-500">Example: {DOC_TYPES.find((t) => t.id === docType)?.example}</p>}
@@ -195,7 +218,7 @@ export default function UploadWizard({
                                 <div className="mb-2 text-sm font-semibold text-zinc-900">Who is it for?</div>
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                                     {AUDIENCES.map((a) => (
-                                        <Choice key={a.id} on={audience === a.id} onClick={() => setAudience(a.id)} emoji={AUDIENCE_EMOJI[a.id]} label={a.label} />
+                                        <Choice key={a.id} on={audience === a.id} onClick={() => setAudience(a.id)} icon={AUDIENCE_ICON[a.id]} label={a.label} />
                                     ))}
                                 </div>
                             </div>
@@ -203,7 +226,7 @@ export default function UploadWizard({
                                 <div className="mb-2 text-sm font-semibold text-zinc-900">Which campus does it apply to?</div>
                                 <div className="grid grid-cols-3 gap-2">
                                     {CAMPUSES.map((c) => (
-                                        <Choice key={c.id} on={campus === c.id} onClick={() => setCampus(c.id)} emoji={CAMPUS_EMOJI[c.id]} label={c.label} />
+                                        <Choice key={c.id} on={campus === c.id} onClick={() => setCampus(c.id)} icon={CAMPUS_ICON[c.id]} label={c.label} />
                                     ))}
                                 </div>
                             </div>
@@ -239,12 +262,12 @@ export default function UploadWizard({
                                     chooseFile(e.dataTransfer.files?.[0] ?? null);
                                 }}
                                 onClick={() => input.current?.click()}
-                                className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition ${
-                                    dragging ? "border-blue-500 bg-blue-50" : file ? "border-zinc-300 bg-zinc-50" : "border-zinc-300 hover:border-blue-400 hover:bg-blue-50/40"
+                                className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-8 text-center transition ${
+                                    dragging ? "border-slate-700 bg-slate-50" : file ? "border-zinc-300 bg-zinc-50" : "border-zinc-300 hover:border-slate-500 hover:bg-slate-50"
                                 }`}
                             >
                                 <input ref={input} type="file" accept=".pdf,.docx,.md,.markdown,.txt,.html,.htm" className="hidden" onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} />
-                                {checking ? <Loader2 className="h-8 w-8 animate-spin text-blue-600" /> : <FileUp className="h-8 w-8 text-blue-600" />}
+                                {checking ? <Loader2 className="h-8 w-8 animate-spin text-slate-600" /> : <FileUp className="h-8 w-8 text-slate-600" />}
                                 {file ? (
                                     <>
                                         <div className="mt-2 font-semibold text-zinc-900">{file.name}</div>
@@ -259,7 +282,7 @@ export default function UploadWizard({
                             </div>
 
                             {check && (
-                                <div className={`rounded-2xl border p-3 text-sm ${check.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"}`}>
+                                <div className={`rounded-lg border p-3 text-sm ${check.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"}`}>
                                     <div className="flex gap-2">
                                         {check.ok ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />}
                                         <span>{check.text}</span>
@@ -293,17 +316,17 @@ export default function UploadWizard({
 
                     {step === 3 && (
                         <>
-                            <div className="rounded-2xl bg-zinc-50 p-4 text-sm">
+                            <div className="rounded-lg bg-zinc-50 p-4 text-sm">
                                 <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">You are uploading</div>
                                 <div className="text-base font-semibold text-zinc-900">{title}</div>
                                 <div className="mt-2 flex flex-wrap gap-1.5">
                                     {[
-                                        `${TYPE_EMOJI[docType]} ${DOC_TYPES.find((t) => t.id === docType)?.label}`,
-                                        `${AUDIENCE_EMOJI[audience]} ${AUDIENCES.find((a) => a.id === audience)?.label}`,
-                                        `${CAMPUS_EMOJI[campus]} ${CAMPUSES.find((c) => c.id === campus)?.label}`,
-                                        effective ? `🗓️ from ${effective}` : "",
-                                        validUntil ? `⏳ until ${validUntil}` : "",
-                                        file ? `📎 ${file.name}` : "",
+                                        `${DOC_TYPES.find((t) => t.id === docType)?.label}`,
+                                        `${AUDIENCES.find((a) => a.id === audience)?.label}`,
+                                        `${CAMPUSES.find((c) => c.id === campus)?.label}`,
+                                        effective ? `From ${effective}` : "",
+                                        validUntil ? `Until ${validUntil}` : "",
+                                        file ? `File: ${file.name}` : "",
                                     ]
                                         .filter(Boolean)
                                         .map((x) => (
@@ -318,17 +341,16 @@ export default function UploadWizard({
                                 <div className="text-sm font-semibold text-zinc-900">Please confirm</div>
                                 {(
                                     [
-                                        ["official", "📄", "This is the official document itself, not an AI summary, a scan or a copy from another system."],
-                                        ["current", "✅", "It is the current, approved version."],
-                                        ["noPersonal", "🔒", "It contains no personal data (name lists, IC or student ID numbers, results)."],
+                                        ["official", "This is the official document itself, not an AI summary, a scan or a copy from another system."],
+                                        ["current", "It is the current, approved version."],
+                                        ["noPersonal", "It contains no personal data (name lists, IC or student ID numbers, results)."],
                                     ] as const
-                                ).map(([k, e, label]) => (
+                                ).map(([k, label]) => (
                                     <label
                                         key={k}
                                         className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3 text-sm transition ${ticks[k] ? "border-emerald-500 bg-emerald-50" : "border-zinc-200 hover:border-zinc-300"}`}
                                     >
                                         <input type="checkbox" checked={ticks[k]} onChange={(ev) => setTicks((t) => ({ ...t, [k]: ev.target.checked }))} className="mt-0.5 h-4 w-4" />
-                                        <span className="text-lg leading-none">{e}</span>
                                         <span className="text-zinc-800">{label}</span>
                                     </label>
                                 ))}
@@ -356,7 +378,7 @@ export default function UploadWizard({
                             type="button"
                             disabled={Boolean(step === 1 ? detailsError : step2Error)}
                             onClick={() => setStep(step + 1)}
-                            className="inline-flex items-center gap-1 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:bg-zinc-300"
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-zinc-300"
                         >
                             {(step === 1 ? detailsError : step2Error) || "Next"} <ArrowRight className="h-4 w-4" />
                         </button>
