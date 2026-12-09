@@ -1,15 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { History, Loader2, Lock, LogOut, Play, RefreshCw, RotateCcw, Trash2, UploadCloud } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckCircle2, History, KeyRound, Loader2, Lock, LogOut, Play, RefreshCw, RotateCcw, Trash2, UploadCloud, Users } from "lucide-react";
 import { convertUpload } from "@/lib/kb/convert";
+import { unreadableReason } from "@/lib/kb/readability";
+import { AUDIENCES, CAMPUSES, DOC_TYPES, detailsProblem } from "@/lib/kb/uploadDetails";
+import UploadGuide from "./Guide";
+import { AccountsPanel, ChangePassword } from "./Accounts";
 
 /**
  * Knowledge-base admin: per-department documents with versions, staff
  * uploads (PDF / Word / Markdown / text / HTML), rollback and sync reports.
- * Uses the analytics dashboard login (DASHBOARD_PASSWORD).
+ * Each department signs in with its own account (lib/kb/accounts.ts) and sees
+ * only its own documents; "admin" (the dashboard password) sees everything.
  */
 
+type User = { username: string; admin: boolean; unitIds: string[] };
 type Unit = { id: string; name: string; shortLabel: string; storeName: string; documents: number };
 type Doc = { key: string; unitId: string; title: string; origin: "web" | "portal" | "manual"; sourceUrl?: string; liveVersion: number; updatedAt: string };
 type Legacy = { name: string; displayName: string; createTime?: string; sizeBytes?: string };
@@ -43,6 +49,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 function Login({ onDone }: { onDone: () => void }) {
+    const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
@@ -51,7 +58,7 @@ function Login({ onDone }: { onDone: () => void }) {
         setBusy(true);
         setError("");
         try {
-            await api("/api/admin/analytics/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+            await api("/api/admin/kb/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
             onDone();
         } catch (err: any) {
             setError(err.message);
@@ -64,19 +71,28 @@ function Login({ onDone }: { onDone: () => void }) {
             <div className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
                 <Lock className="h-5 w-5" /> UTARCHAT knowledge base
             </div>
-            <p className="text-sm text-zinc-500">Sign in with the dashboard password.</p>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2" placeholder="Password" autoFocus />
+            <p className="text-sm text-zinc-500">Sign in with your department&apos;s account, e.g. <span className="font-mono">dgskprchatbot</span>.</p>
+            <input value={username} onChange={(e) => setUsername(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2" placeholder="Username" autoComplete="username" autoCapitalize="none" autoFocus />
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2" placeholder="Password" autoComplete="current-password" />
             {error && <p className="text-sm text-red-600">{error}</p>}
             <button disabled={busy || !password} className="w-full rounded-lg bg-zinc-900 py-2 text-white disabled:opacity-50">
                 {busy ? "Signing in…" : "Sign in"}
             </button>
+            <p className="text-xs text-zinc-500">
+                No account or forgot your password? Ask the UTARCHAT admin.{" "}
+                <a href="/admin/upload/guide" className="text-blue-600 underline">
+                    Read the upload guide
+                </a>
+            </p>
         </form>
     );
 }
 
 export default function KnowledgeBaseAdmin() {
     const [authed, setAuthed] = useState<boolean | null>(null);
-    const [tab, setTab] = useState<"documents" | "runs">("documents");
+    const [tab, setTab] = useState<"guide" | "documents" | "runs" | "accounts">("documents");
+    const [user, setUser] = useState<User | null>(null);
+    const [changingPassword, setChangingPassword] = useState(false);
     const [units, setUnits] = useState<Unit[]>([]);
     const [unitId, setUnitId] = useState("");
     const [docs, setDocs] = useState<Doc[]>([]);
@@ -96,6 +112,14 @@ export default function KnowledgeBaseAdmin() {
     // An older upload (previous uploader) being replaced by a new, versioned one.
     const [replacing, setReplacing] = useState<Legacy | null>(null);
     const [uploading, setUploading] = useState(false);
+    // Structured details and checks (lib/kb/uploadDetails.ts)
+    const [docType, setDocType] = useState("");
+    const [audience, setAudience] = useState("");
+    const [campus, setCampus] = useState("");
+    const [effective, setEffective] = useState("");
+    const [validUntil, setValidUntil] = useState("");
+    const [checks, setChecks] = useState({ official: false, current: false, noPersonal: false });
+    const [fileCheck, setFileCheck] = useState<{ ok: boolean; text: string; preview?: string } | null>(null);
 
     useEffect(() => {
         try {
@@ -119,8 +143,19 @@ export default function KnowledgeBaseAdmin() {
 
     const loadUnits = useCallback(async () => {
         try {
-            const data = await api<{ units: Unit[]; localMode?: boolean }>("/api/admin/kb?view=units");
+            const data = await api<{ units: Unit[]; localMode?: boolean; user: User }>("/api/admin/kb?view=units");
             setUnits(data.units);
+            setUser(data.user);
+            // A department with one unit goes straight to it; first visit opens the guide.
+            if (!data.user.admin && data.units.length === 1) setUnitId((cur) => cur || data.units[0].id);
+            try {
+                if (!data.user.admin && !localStorage.getItem("kb-guide-seen")) {
+                    setTab("guide");
+                    localStorage.setItem("kb-guide-seen", "1");
+                }
+            } catch {
+                // storage unavailable
+            }
             setLocalMode(Boolean(data.localMode));
             setAuthed(true);
         } catch (err: any) {
@@ -249,6 +284,47 @@ export default function KnowledgeBaseAdmin() {
         }
     };
 
+    // Read the chosen file in the browser and show what UTARCHAT will see.
+    const chooseFile = async (f: File | null) => {
+        setFile(f);
+        setFileCheck(null);
+        if (!f) return;
+        if (!/\.(pdf|docx|md|markdown|txt|html?)$/i.test(f.name)) {
+            return setFileCheck({ ok: false, text: "This file type cannot be read. Save it as Word (.docx) or PDF first." });
+        }
+        try {
+            const converted = await convertUpload(f.name, new Uint8Array(await f.arrayBuffer()), title || f.name);
+            if (converted.file) {
+                if (f.size > 4 * 1024 * 1024) return setFileCheck({ ok: false, text: "PDF is larger than 4 MB. Save it as Word (.docx) and upload that, or split the PDF." });
+                return setFileCheck({ ok: true, text: `PDF, ${fmtSize(f.size)}. Make sure it was exported from Word, not scanned: you should be able to select its text.` });
+            }
+            const problem = unreadableReason(converted.text);
+            setFileCheck(
+                problem
+                    ? { ok: false, text: `Cannot be uploaded: ${problem}`, preview: converted.text.slice(0, 600) }
+                    : { ok: true, text: `Readable · ${converted.text.length.toLocaleString()} characters. This is what UTARCHAT will read:`, preview: converted.text.slice(0, 600) }
+            );
+        } catch (err: any) {
+            setFileCheck({ ok: false, text: `Could not read this file: ${err?.message || err}` });
+        }
+    };
+
+    const detailsError = detailsProblem({ docType, audience, campus, effective: effective || undefined, validUntil: validUntil || undefined });
+    const allChecked = checks.official && checks.current && checks.noPersonal;
+    const blockReason = !author.trim()
+        ? "Enter your name at the top"
+        : detailsError
+          ? detailsError
+          : !versionOf && !title.trim()
+            ? "Give the document a title"
+            : !file
+              ? "Choose a file"
+              : fileCheck && !fileCheck.ok
+                ? "Choose a readable file"
+                : !allChecked
+                  ? "Tick the checklist"
+                  : "";
+
     const upload = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!unit || !file) return;
@@ -260,6 +336,11 @@ export default function KnowledgeBaseAdmin() {
             form.set("title", versionOf ? versionOf.title : title);
             form.set("author", author);
             form.set("note", note);
+            form.set("docType", docType);
+            form.set("audience", audience);
+            form.set("campus", campus);
+            form.set("effective", effective);
+            form.set("validUntil", validUntil);
             // Word / HTML / text are converted here and only the text is sent
             // (Word files with images are often over the 4.5 MB request limit).
             const converted = await convertUpload(file.name, new Uint8Array(await file.arrayBuffer()), versionOf ? versionOf.title : title);
@@ -287,6 +368,10 @@ export default function KnowledgeBaseAdmin() {
             setTitle("");
             setNote("");
             setFile(null);
+            setFileCheck(null);
+            setChecks({ official: false, current: false, noPersonal: false });
+            setEffective("");
+            setValidUntil("");
             setVersionOf(null);
             setReplacing(null);
             await loadDocs(unit.id);
@@ -299,7 +384,7 @@ export default function KnowledgeBaseAdmin() {
     };
 
     const logout = async () => {
-        await fetch("/api/admin/analytics/login", { method: "DELETE" });
+        await fetch("/api/admin/kb/login", { method: "DELETE" });
         setAuthed(false);
     };
 
@@ -312,25 +397,52 @@ export default function KnowledgeBaseAdmin() {
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <div>
                         <h1 className="text-lg font-semibold text-zinc-900">UTARCHAT knowledge base</h1>
-                        <p className="text-xs text-zinc-500">Portal and web pages sync monthly · staff uploads are versioned · any version can be made live again</p>
+                        <p className="text-xs text-zinc-500">
+                            Signed in as <b>{user?.username}</b>
+                            {user && !user.admin && units.length > 0 ? ` · ${units.map((u) => u.shortLabel).join(", ")}` : user?.admin ? " · all departments" : ""}
+                        </p>
                     </div>
                     <div className="flex items-center gap-2">
                         <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" className="w-40 rounded-lg border border-zinc-300 px-2 py-1 text-sm" />
+                        {user && !user.admin && (
+                            <button onClick={() => setChangingPassword(true)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-50">
+                                <KeyRound className="h-4 w-4" /> Change password
+                            </button>
+                        )}
                         <button onClick={logout} className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-50">
                             <LogOut className="h-4 w-4" /> Sign out
                         </button>
                     </div>
                 </div>
                 <nav className="mx-auto flex max-w-6xl gap-4 px-4 text-sm">
-                    {(["documents", "runs"] as const).map((t) => (
-                        <button key={t} onClick={() => setTab(t)} className={`border-b-2 pb-2 ${tab === t ? "border-zinc-900 font-medium text-zinc-900" : "border-transparent text-zinc-500"}`}>
-                            {t === "documents" ? "Documents" : "Sync & upload history"}
+                    {(
+                        [
+                            ["guide", "Upload guide", BookOpen],
+                            ["documents", "Documents", UploadCloud],
+                            ["runs", user?.admin ? "Sync & upload history" : "Upload history", History],
+                            ...(user?.admin ? ([["accounts", "Department accounts", Users]] as const) : []),
+                        ] as const
+                    ).map(([t, label, Icon]) => (
+                        <button key={t} onClick={() => setTab(t)} className={`inline-flex items-center gap-1.5 border-b-2 pb-2 ${tab === t ? "border-zinc-900 font-medium text-zinc-900" : "border-transparent text-zinc-500"}`}>
+                            <Icon className="h-4 w-4" /> {label}
                         </button>
                     ))}
                 </nav>
             </header>
 
+            {changingPassword && <ChangePassword onClose={() => setChangingPassword(false)} />}
             <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
+                {tab === "guide" && (
+                    <>
+                        <UploadGuide />
+                        <div className="text-center">
+                            <button onClick={() => setTab("documents")} className="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white">
+                                I&apos;m ready: go to my documents
+                            </button>
+                        </div>
+                    </>
+                )}
+                {tab === "accounts" && user?.admin && <AccountsPanel />}
                 {localMode && (
                     <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
                         Local test mode: no database is configured, so versions are saved to a local file and uploads are only recorded. The live knowledge stores are not changed.
@@ -348,7 +460,7 @@ export default function KnowledgeBaseAdmin() {
 
                 {tab === "documents" && (
                     <>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className={`flex flex-wrap items-center gap-2 ${!user?.admin && units.length === 1 ? "hidden" : ""}`}>
                             <select value={unitId} onChange={(e) => setUnitId(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
                                 <option value="">Choose a department…</option>
                                 {units.map((u) => (
@@ -362,7 +474,7 @@ export default function KnowledgeBaseAdmin() {
                                     <RefreshCw className="h-4 w-4" /> Refresh
                                 </button>
                             )}
-                            {unit && <span className="text-xs text-zinc-400">Store: {unit.storeName}</span>}
+                            {unit && user?.admin && <span className="text-xs text-zinc-400">Store: {unit.storeName}</span>}
                         </div>
 
                         {unit && (
@@ -510,21 +622,95 @@ export default function KnowledgeBaseAdmin() {
                                             </button>
                                         </div>
                                     )}
-                                    {versionOf ? (
-                                        <button type="button" onClick={() => setVersionOf(null)} className="text-xs text-zinc-500 underline">
-                                            Upload a different document instead
-                                        </button>
-                                    ) : (
-                                        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title, e.g. FICT Handbook 2026" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-                                    )}
-                                    <input type="file" accept=".pdf,.docx,.md,.markdown,.txt,.html,.htm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full text-sm" />
-                                    <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed? (optional)" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-                                    <p className="text-xs text-zinc-500">PDF (up to 4 MB) is kept as the file. Word, HTML and text are converted to Markdown in your browser so tables stay row by row; images are left out.</p>
-                                    <button
-                                        disabled={uploading || !file || !author.trim() || (!versionOf && !title.trim())}
-                                        className="w-full rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-40"
-                                    >
-                                        {uploading ? "Uploading and indexing…" : !author.trim() ? "Enter your name at the top" : "Upload"}
+                                    <p className="text-xs text-zinc-500">
+                                        New here?{" "}
+                                        <button type="button" onClick={() => setTab("guide")} className="text-blue-600 underline">
+                                            Read the upload guide
+                                        </button>{" "}
+                                        first.
+                                    </p>
+
+                                    <fieldset className="space-y-2">
+                                        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">1 · About the document</legend>
+                                        <select value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
+                                            <option value="">What kind of document is it?</option>
+                                            {DOC_TYPES.map((t) => (
+                                                <option key={t.id} value={t.id}>
+                                                    {t.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <select value={audience} onChange={(e) => setAudience(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm">
+                                                <option value="">Who is it for?</option>
+                                                {AUDIENCES.map((a) => (
+                                                    <option key={a.id} value={a.id}>
+                                                        {a.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <select value={campus} onChange={(e) => setCampus(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm">
+                                                <option value="">Which campus?</option>
+                                                {CAMPUSES.map((c) => (
+                                                    <option key={c.id} value={c.id}>
+                                                        {c.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <label className="text-xs text-zinc-500">
+                                                Effective from (optional)
+                                                <input type="date" value={effective} onChange={(e) => setEffective(e.target.value)} className="mt-0.5 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm text-zinc-800" />
+                                            </label>
+                                            <label className="text-xs text-zinc-500">
+                                                Valid until (optional)
+                                                <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="mt-0.5 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm text-zinc-800" />
+                                            </label>
+                                        </div>
+                                    </fieldset>
+
+                                    <fieldset className="space-y-2">
+                                        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">2 · Title and file</legend>
+                                        {versionOf ? (
+                                            <button type="button" onClick={() => setVersionOf(null)} className="text-xs text-zinc-500 underline">
+                                                Upload a different document instead
+                                            </button>
+                                        ) : (
+                                            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Official name and year, e.g. Procedure for Booking of UTAR Bus (2026)" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+                                        )}
+                                        <input type="file" accept=".pdf,.docx,.md,.markdown,.txt,.html,.htm" onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} className="w-full text-sm" />
+                                        <p className="text-xs text-zinc-500">Word (.docx) works best. PDF exported from Word (not scanned), up to 4 MB. Excel or PowerPoint: save as PDF first.</p>
+                                        {fileCheck && (
+                                            <div className={`rounded-lg border px-2 py-1.5 text-xs ${fileCheck.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`}>
+                                                <div className="flex gap-1.5">
+                                                    {fileCheck.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+                                                    <span>{fileCheck.text}</span>
+                                                </div>
+                                                {fileCheck.preview && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-1.5 text-[11px] text-zinc-700">{fileCheck.preview}</pre>}
+                                            </div>
+                                        )}
+                                        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed? (optional)" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
+                                    </fieldset>
+
+                                    <fieldset className="space-y-1.5">
+                                        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">3 · Check before uploading</legend>
+                                        {(
+                                            [
+                                                ["official", "This is the official document itself, not an AI summary or a copy from another system."],
+                                                ["current", "It is the current, approved version."],
+                                                ["noPersonal", "It contains no personal data (names lists, IC or student ID numbers, results)."],
+                                            ] as const
+                                        ).map(([k, label]) => (
+                                            <label key={k} className="flex gap-2 text-xs text-zinc-700">
+                                                <input type="checkbox" checked={checks[k]} onChange={(e) => setChecks((c) => ({ ...c, [k]: e.target.checked }))} className="mt-0.5" />
+                                                {label}
+                                            </label>
+                                        ))}
+                                    </fieldset>
+
+                                    <button disabled={uploading || Boolean(blockReason)} className="w-full rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-40">
+                                        {uploading ? "Uploading and indexing…" : blockReason || "Upload"}
                                     </button>
                                 </form>
                             </div>

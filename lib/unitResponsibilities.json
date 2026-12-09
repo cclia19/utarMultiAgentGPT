@@ -4,14 +4,26 @@
   "units": {
     "def-kampar": {
       "handles": [
-        "campus buildings and build up area",
-        "campus physical facilities",
-        "Kampar campus building"
+        "building maintenance and operation",
+        "emergency repairs and service requests",
+        "urgent and routine service requests",
+        "utility and energy management",
+        "space planning and project management",
+        "waste and recycling",
+        "cyclist facilities",
+        "water dispenser facilities",
+        "contractor and consultant resources"
       ],
-      "sources": [],
+      "sources": [
+        "https://def.sl.utar.edu.my/",
+        "https://def.sl.utar.edu.my/About-defsl.php",
+        "https://def.sl.utar.edu.my/services.php",
+        "https://def.sl.utar.edu.my/Requesting-Services.php",
+        "https://def.sl.utar.edu.my/Type-of-Service-Requests.php"
+      ],
       "documentCount": 5,
-      "needsInput": true,
-      "confirmed": false
+      "copiedFrom": "def-sungai-long",
+      "confirmed": true
     },
     "dgs-kampar": {
       "handles": [

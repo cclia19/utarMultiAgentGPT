@@ -28,6 +28,8 @@ export type KbDraft = {
     /** Who made the change: "sync:public", "sync:portal", an admin's name. */
     author: string;
     note?: string;
+    /** Facts the uploader gave about the document (type, audience, campus, dates), stored as kb_* metadata. */
+    details?: Record<string, string>;
 };
 
 export type KbFile = { data: Uint8Array; mimeType: string; name: string };

@@ -1,4 +1,5 @@
 import { unreadableReason } from "@/lib/kb/readability";
+import { detailsHeader, detailsMetadata, detailsProblem, type UploadDetails } from "@/lib/kb/uploadDetails";
 import { NextRequest, NextResponse } from "next/server";
 import { isLegacyDocument, kbGuard, kbUnits, slug } from "@/lib/kb/server";
 import { convertUpload, MAX_UPLOAD_BYTES } from "@/lib/kb/convert";
@@ -18,7 +19,7 @@ export const maxDuration = 60; // waits for Gemini to index the document
  * removed once the new version is live (never before).
  */
 export async function POST(req: NextRequest) {
-    const guard = kbGuard(req);
+    const guard = await kbGuard(req);
     if (guard.error) return guard.error;
     const form = await req.formData();
     const unit = kbUnits().find((u) => u.id === String(form.get("unit") ?? ""));
@@ -30,10 +31,21 @@ export async function POST(req: NextRequest) {
     const sourceName = String(form.get("sourceName") ?? "upload").slice(0, 200);
     const existingKey = String(form.get("key") ?? "").trim();
     const replaceLegacy = String(form.get("replaceLegacy") ?? "").trim();
+    const details: UploadDetails = {
+        docType: String(form.get("docType") ?? ""),
+        audience: String(form.get("audience") ?? ""),
+        campus: String(form.get("campus") ?? ""),
+        effective: String(form.get("effective") ?? "") || undefined,
+        validUntil: String(form.get("validUntil") ?? "") || undefined,
+    };
 
     if (!unit) return NextResponse.json({ error: "Choose a department." }, { status: 400 });
+    const forbidden = guard.forbidden(unit.id);
+    if (forbidden) return forbidden;
     if (!title) return NextResponse.json({ error: "Give the document a title." }, { status: 400 });
     if (!author) return NextResponse.json({ error: "Enter your name (kept in the version history)." }, { status: 400 });
+    const detailsError = detailsProblem(details);
+    if (detailsError) return NextResponse.json({ error: detailsError }, { status: 400 });
     const hasText = typeof text === "string" && text.trim().length > 0;
     if (!hasText && (!(file instanceof File) || file.size === 0)) return NextResponse.json({ error: "Choose a file." }, { status: 400 });
     if (!hasText && (file as File).size > MAX_UPLOAD_BYTES) {
@@ -58,8 +70,11 @@ export async function POST(req: NextRequest) {
         if (unreadable) {
             return NextResponse.json({ error: `Not uploaded: ${unreadable}` }, { status: 422 });
         }
+        // Every upload starts with who it applies to and when it is valid.
+        const header = detailsHeader(title, unit.name, details);
+        const docText = converted.file ? `${header}\n${converted.text}` : `${header}\n\n${converted.text}`;
         const item = await publishDraft(
-            { key, unitId: unit.id, storeName: unit.storeName, title, origin: "manual", text: converted.text, file: converted.file, author: `admin:${author}`.slice(0, 100), note },
+            { key, unitId: unit.id, storeName: unit.storeName, title, origin: "manual", text: docText, file: converted.file, details: detailsMetadata(details), author: `${guard.user.username}:${author}`.slice(0, 100), note },
             guard.deps
         );
         const items = [item];
@@ -69,7 +84,7 @@ export async function POST(req: NextRequest) {
             if (legacy.ok) {
                 try {
                     await guard.deps.publisher.remove(replaceLegacy);
-                    items.push({ key: replaceLegacy, title: legacy.displayName ?? replaceLegacy, unitId: unit.id, outcome: "retired", detail: `older upload replaced by "${title}" (admin:${author})` });
+                    items.push({ key: replaceLegacy, title: legacy.displayName ?? replaceLegacy, unitId: unit.id, outcome: "retired", detail: `older upload replaced by "${title}" (${guard.user.username}:${author})` });
                 } catch (error: any) {
                     items.push({ key: replaceLegacy, title: legacy.displayName ?? replaceLegacy, unitId: unit.id, outcome: "failed", detail: `new version is live, but the older upload could not be removed: ${error?.message || error}` });
                 }
