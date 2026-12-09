@@ -298,7 +298,7 @@ export const ORG_UNITS: OrgUnit[] = [
         shortLabel: "DEF Kampar",
         type: "department",
         campus: "Kampar",
-        aliases: ["estate kampar", "facilities kampar", "def kampar", "maintenance kampar"],
+        aliases: ["estate kampar", "def kampar", "maintenance kampar", "repairs kampar", "building maintenance kampar"],
         fileStoreDisplayName: "UTAR DEF Kampar Knowledge Base",
         storeResourceIds: ["fileSearchStores/utar-def-kampar-knowledge-b-t46ex69v3vpn"],
         enabledForChat: true,
@@ -312,7 +312,7 @@ export const ORG_UNITS: OrgUnit[] = [
         type: "department",
         campus: "Sungai Long",
         website: "https://def.sl.utar.edu.my/",
-        aliases: ["estate sungai long", "facilities sungai long", "def sungai long", "maintenance sungai long"],
+        aliases: ["estate sungai long", "def sungai long", "maintenance sungai long", "repairs sungai long", "building maintenance sungai long"],
         fileStoreDisplayName: "UTAR DEF Sungai Long Knowledge Base",
         storeResourceIds: ["fileSearchStores/utar-def-sungai-long-knowle-7icjf53ioq9v"],
         enabledForChat: true,
@@ -354,7 +354,7 @@ export const ORG_UNITS: OrgUnit[] = [
         type: "department",
         campus: "Kampar",
         website: "https://dgs.kpr.utar.edu.my/",
-        aliases: ["dgs kampar", "general services kampar", "kampar bus", "kampar bus schedule", "kampar shuttle bus", "kampar bus service"],
+        aliases: ["dgs kampar", "general services kampar", "kampar bus", "kampar bus schedule", "kampar shuttle bus", "kampar bus service", "venue booking kampar", "hall booking kampar", "dewan tun dr ling liong sik", "teaching room booking kampar", "vehicle booking kampar", "bus booking kampar", "box van kampar"],
         fileStoreDisplayName: "UTAR DGS Kampar Knowledge Base",
         storeResourceIds: ["fileSearchStores/utar-dgs-kampar-kb-clean-gtf58bd38zr9"],
         enabledForChat: true,
@@ -368,7 +368,7 @@ export const ORG_UNITS: OrgUnit[] = [
         type: "department",
         campus: "Sungai Long",
         website: "https://dgs.sl.utar.edu.my/",
-        aliases: ["dgs response...", "dgs", "dgs sungai long", "general services response...", "general services sungai long", "sungai long bus", "sungai long bus schedule", "sungai long shuttle bus", "sungai long bus service", "sl bus"],
+        aliases: ["dgs response...", "dgs", "dgs sungai long", "general services response...", "general services sungai long", "sungai long bus", "sungai long bus schedule", "sungai long shuttle bus", "sungai long bus service", "sl bus", "venue booking sungai long", "room booking sungai long", "vehicle booking sungai long", "bus booking sungai long"],
         fileStoreDisplayName: "UTAR DGS Sungai Long Knowledge Base",
         storeResourceIds: ["fileSearchStores/utar-dgs-sungai-long-knowle-6pqh2bbtrmoy"],
         enabledForChat: true,
@@ -765,5 +765,19 @@ export function findOrgUnitByAlias(text: string): OrgUnit | null {
                 return phraseRegex.test(lower);
             })
         ) || null
+    );
+}
+/**
+ * The unit a user named in passing ("FED", "fict", "DGS Kampar", "Faculty of
+ * Education"), matched on id, short label or full name. Null when unsure.
+ */
+export function findOrgUnitByHint(hint: string): OrgUnit | null {
+    const key = String(hint || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!key) return null;
+    const flat = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    return (
+        ORG_UNITS.find((u) => flat(u.id) === key || flat(u.shortLabel) === key || flat(u.name) === key) ??
+        ORG_UNITS.find((u) => u.aliases.some((a) => flat(a) === key)) ??
+        null
     );
 }

@@ -115,3 +115,13 @@ test("bus passes, fares, other campuses and non-bus questions go to the normal p
         assert.equal(isBusScheduleQuestion(q), false, q);
     }
 });
+
+test("booking, renting or chartering a UTAR bus is not a timetable question", () => {
+    for (const q of [
+        "What are the rental charges for UTAR buses?",
+        "How do I book a UTAR bus for a trip?",
+        "can we hire the university bus for our club event",
+        "charter bus from utar kampar",
+    ]) assert.equal(isBusScheduleQuestion(q), false, q);
+    assert.equal(isBusScheduleQuestion("bus to westlake"), true);
+});

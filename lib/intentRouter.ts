@@ -641,7 +641,11 @@ Routing principles:
     - Financial loan / PTPTN / scholarship / funding -> scholarship or finance. (NOTE: Local faculty student assistance funds / "助学金" asked within a faculty context should stay in the faculty context, as some faculties like FCS/中华研究院 administer their own local student assistance funds).
    - Book / academic resource -> library.
    - Physical object / equipment / cable / adapter / tool -> faculty/lab/IT context, not scholarship.
-   - Room / venue / facility -> ask campus/facility clarification unless a clear unit exists.
+   - Booking a venue, hall, foyer, lecture theatre, teaching room or event space, or checking its availability -> the Department of General Services of that campus ("dgs-kampar" / "dgs-sungai-long"), NOT the Department of Estates and Facilities (DEF). DGS handles venue allocation and online venue booking.
+   - Booking, renting or chartering a UTAR bus, car, Avanza, van or box van, and the charges for it -> DGS of that campus. This is not the bus timetable.
+   - DEF handles buildings, repairs, maintenance, air-conditioning and physical facilities, not bookings.
+   - Room codes tell the campus: Sungai Long blocks start with K plus a letter (KA, KB, KC, KD, KE, KF ... e.g. "KB104", "KA201"), so route to the Sungai Long office. Kampar blocks are a single letter (e.g. "D101", "N003", "E-2-11") -> Kampar office.
+   - If the campus is not stated for a DGS booking question, set needsClarification = true with a campus question (the system then answers from both campus offices).
 10. Acronyms:
     - Infer using context when reasonable.
     - If ambiguous, ask clarification.

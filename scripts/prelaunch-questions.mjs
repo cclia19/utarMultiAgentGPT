@@ -145,4 +145,19 @@ export const QUESTIONS = [
     { id: "bus-route-followup", ask: ["bus schedule", "route 2"], mustMatch: [/Champs Elysees/] },
     { id: "bus-pass", ask: "How do I buy a monthly bus pass?" },
     { id: "bus-sl", ask: "Is there a bus service at Sungai Long campus?" },
+    // --- Reported by DGS / testers, Dec 2026 (venue, bus hire, vehicles, staff extension) ---
+    { id: "dgs-venue-availability", ask: "How to get the venue availability for me to organize events", agents: ["dgs-kampar", "dgs-sungai-long"], mustMatch: [/General Services|DGS/], mustNotMatch: [/Estates and Facilities/] },
+    { id: "dgs-venue-dept", ask: "venue booking under which department?", mustMatch: [/General Services|DGS/], mustNotMatch: [/managed by the Department of Estates/i] },
+    { id: "dgs-bus-rental", ask: "What are the rental charges for UTAR buses?", mustNotMatch: [/Kampar campus bus routes/], mustMatch: [/RM/] },
+    { id: "dgs-boxvan", ask: "how to book boxvan to move items in kampar campus?", agents: ["dgs-kampar"], mustMatch: [/FM-DGS-100|booking form/i] },
+    { id: "staff-ext-short-name", ask: "what is the extension number of Dr Wei of FED?", mustMatch: [/2586/] },
+    { id: "reg-word-not-leadership", ask: "How do I do course registration for next trimester?" },
+    { id: "stride-late", ask: "I missed the STRIDE25 registration deadline, can I still join?", mustMatch: [/Grand Finale Package/i] },
+
+    // --- Launch script (live demo questions) ---
+    { id: "launch-kb104", ask: "How do we book KB104 for our documentary filming?", agents: ["dgs-sungai-long"], mustMatch: [/Sungai Long/] },
+    { id: "launch-kb104-ms", ask: "Bagaimana kami boleh menempah KB104 untuk penggambaran dokumentari?", agents: ["dgs-sungai-long"] },
+    { id: "launch-kb104-zh", ask: "我们怎样预订KB104来拍摄纪录片？", agents: ["dgs-sungai-long"] },
+    { id: "launch-events-jan", ask: "What events are happening around UTAR in January? Any upcoming activities organized by clubs and societies?", mustMatch: [/STRIDE25/] },
+    { id: "launch-equipment", ask: "How do we borrow filming equipment from the university?" },
 ];

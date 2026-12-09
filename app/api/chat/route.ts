@@ -35,8 +35,8 @@ import {
     type StaffRecord,
 } from "@/lib/staffDirectory";
 import { isPersonRoleQuestion } from "@/lib/personRoleQuestion";
-import { getOrgUnitById } from "@/lib/orgUnits";
-import { staffNameFromQuestion } from "@/lib/staffNameQuestion";
+import { getOrgUnitById, findOrgUnitByHint } from "@/lib/orgUnits";
+import { staffNameQuery } from "@/lib/staffNameQuestion";
 import { isStride25Overview, mentionsStride25, stride25FollowUps, stride25Reply } from "@/lib/stride25";
 import { DIRECT_LINKS_RULE, contactRule, verifiedLinks } from "@/lib/utarLinks";
 import { CLARIFY_LANGUAGE_NAMES, clarificationNeedsTranslation } from "@/lib/clarifyLanguage";
@@ -897,7 +897,10 @@ function isInstitutionalLeadershipQuestion(message: string): boolean {
         "utar management",
     ];
 
-    return signals.some((signal) => lower.includes(normalize(signal)));
+    // Whole words only: "registra" (a misspelling of registrar) is also the
+    // start of "registration", which sent every registration question past
+    // the knowledge base to the web.
+    return signals.some((signal) => new RegExp(`(^|\\s)${normalize(signal).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`).test(lower));
 }
 
 function isProfileQuestion(message: string): boolean {
@@ -1813,9 +1816,18 @@ I can't confirm who currently holds that position from UTAR's official staff dir
  * current admin positions, department and contacts. Null (documents answer)
  * when nobody or too many people match the name.
  */
-async function answerStaffByName(name: string): Promise<WebFallbackResult | null> {
+async function answerStaffByName(name: string, unitHint: string | null = null): Promise<WebFallbackResult | null> {
     try {
-        const records = await lookupStaff({ deptCodes: ["ALL"], name });
+        // "Dr Wei of FED": search that faculty / department only, so a short
+        // name that is common across UTAR still finds the one person.
+        let deptCodes = ["ALL"];
+        const unit = unitHint ? findOrgUnitByHint(unitHint) : null;
+        if (unit) {
+            const codes = resolveDeptCodes(unit, await getDeptCatalog());
+            if (codes.length) deptCodes = codes;
+        }
+        let records = await lookupStaff({ deptCodes, name });
+        if (records.length > 3 && unitHint && deptCodes[0] === "ALL") records = matchQualifier(records, qualifierTerms(unitHint));
         if (records.length < 1 || records.length > 3) return null;
         const directoryLink = { title: "UTAR Staff Directory", uri: "https://www2.utar.edu.my/staffListSearchV2.jsp" };
         const text = ["### 📌 Summary", "", formatStaffRecords(records)].join("\n");
@@ -3472,12 +3484,13 @@ async function handleChat(
         // website shows) comes first. Uploaded documents such as handbooks can
         // be older than the latest appointments, so they only answer when the
         // directory has no match.
-        const staffName = staffNameFromQuestion(rawMessage) || staffNameFromQuestion(effectiveMessage);
+        const staffQuery = staffNameQuery(rawMessage) || staffNameQuery(effectiveMessage);
+        const staffName = staffQuery?.name ?? null;
         if (isPersonRoleQuestion(effectiveMessage).isRoleQuestion || staffName) {
             sink?.status("staffDirectory", "Checking UTAR Staff Directory...");
             const fromDirectory = isPersonRoleQuestion(effectiveMessage).isRoleQuestion
                 ? await answerFromStaffDirectory({ effectiveMessage, selectedAgent, nullIfNotFound: true })
-                : await answerStaffByName(staffName!);
+                : await answerStaffByName(staffName!, staffQuery?.unit ?? null);
             if (fromDirectory) {
                 return NextResponse.json({
                     text: fromDirectory.text,

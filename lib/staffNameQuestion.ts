@@ -22,7 +22,7 @@ const NOT_A_NAME = new Set([
     "student", "students", "president", "vp", "dean", "head", "director", "registrar", "chairperson", "mascot", "chatbot", "bot", "ai",
 ]);
 
-function clean(candidate: string): string | null {
+function clean(candidate: string, allowShort = false): string | null {
     const words = candidate
         .replace(/[?!.,;:]+$/g, "")
         .trim()
@@ -31,11 +31,21 @@ function clean(candidate: string): string | null {
     if (!words.length || words.length > 5) return null;
     if (words.some((w) => NOT_A_NAME.has(w.toLowerCase()) || !/^[\p{L}][\p{L}'.-]*$/u.test(w))) return null;
     const name = words.join(" ");
-    if (words.length === 1 && name.length < 4) return null;
+    if (words.length === 1 && name.length < (allowShort ? 2 : 4)) return null;
     return name;
 }
 
 export function staffNameFromQuestion(question: string): string | null {
+    return staffNameQuery(question)?.name ?? null;
+}
+
+/**
+ * Like staffNameFromQuestion, plus the unit the user named after the person:
+ * "Dr Wei of FED" -> { name: "Wei", unit: "FED" }. A short one-word name
+ * ("Wei") is accepted only with a unit, because on its own it matches dozens
+ * of staff across UTAR.
+ */
+export function staffNameQuery(question: string): { name: string; unit: string | null } | null {
     const q = String(question || "")
         .replace(/[‘’`]/g, "'")
         .replace(/\s+/g, " ")
@@ -43,17 +53,28 @@ export function staffNameFromQuestion(question: string): string | null {
 
     // Chinese: "<name>是谁" (a Chinese name is 2-4 characters).
     const zh = q.match(/^([一-鿿]{2,4})(?:是谁|是誰)[?？]?$/);
-    if (zh) return zh[1];
+    if (zh) return { name: zh[1], unit: null };
 
+    const FIELD = "(?:email|e-mail|contact(?:\\s+(?:number|no\\.?|details?))?|(?:office\\s+)?(?:phone|telephone|tel)(?:\\s+(?:number|no\\.?))?|(?:office\\s+)?(?:extension|ext\\.?)(?:\\s+(?:number|no\\.?))?|office|position|title|role|job)";
     const patterns = [
         /^(?:who\s+is|who's|whos|who\s+was|tell\s+me\s+about|siapa(?:kah)?)\s+(.+?)\s*\??$/i,
-        /^(?:what\s+is|what's)\s+(?:the\s+)?(?:email|e-mail|contact|phone(?:\s+number)?|extension|office|position|title|role|job)\s+(?:of|for)\s+(.+?)\s*\??$/i,
-        /^(?:email|e-mail|contact|phone(?:\s+number)?|extension|position|title|role)\s+(?:of|for)\s+(.+?)\s*\??$/i,
-        /^(.+?)'s\s+(?:email|e-mail|contact|phone|extension|office|position|title|role|job)\b/i,
+        new RegExp(`^(?:what\\s+is|what's|whats|may\\s+i\\s+(?:know|have)|can\\s+i\\s+(?:know|have|get)|give\\s+me)\\s+(?:the\\s+)?${FIELD}\\s+(?:of|for)\\s+(.+?)\\s*\\??$`, "i"),
+        new RegExp(`^${FIELD}\\s+(?:of|for)\\s+(.+?)\\s*\\??$`, "i"),
+        // "Dr Wei extension", "Prof Lim of FICT email": only with a title in front.
+        /^((?:prof|professor|dr|ts|ir|mr|ms|mrs|mdm|madam|puan|encik|en|cik)\.?\s+.+?)\s+(?:office\s+)?(?:email|e-mail|extension|ext\.?|phone|telephone|contact)(?:\s+(?:number|no\.?|details?))?\s*\??$/i,
+        /^(.+?)'s\s+(?:office\s+)?(?:email|e-mail|contact|phone|telephone|extension|ext|office|position|title|role|job)\b/i,
     ];
     for (const re of patterns) {
         const m = q.match(re);
-        if (m) return clean(m[1]);
+        if (!m) continue;
+        // "Dr Wei of FED", "Ms Tan from DSA", "Mr Lim at DGS Kampar"
+        const split = m[1].match(/^(.+?)\s+(?:of|from|in|at)\s+(?:the\s+)?(.+?)$/i);
+        if (split) {
+            const name = clean(split[1], true);
+            if (name) return { name, unit: split[2].replace(/[?!.,;:]+$/g, "").trim() };
+        }
+        const name = clean(m[1]);
+        return name ? { name, unit: null } : null;
     }
     return null;
 }

@@ -298,7 +298,8 @@ function normalize(text: string): string {
 
 const BUS_WORD = /\b(bus|buses|shuttle|bas)\b/;
 // Not timetable questions: the knowledge base answers these.
-const NOT_SCHEDULE = /\b(pass|passes|ticket|tickets|fare|fares|price|cost|map|complain|complaint|lost|driver|apply|application|parking)\b/;
+// Booking / renting / chartering a UTAR bus is DGS's booking procedure, not the timetable.
+const NOT_SCHEDULE = /\b(pass|passes|ticket|tickets|fare|fares|price|cost|costs|map|complain|complaint|lost|driver|apply|application|parking|book|booking|bookings|reserve|reservation|rent|rental|rentals|renting|hire|hiring|charter|chartered|charge|charges|quotation|sewa)\b/;
 const OTHER_CAMPUS = /\b(sungai long|sg long|sl campus|bandar sungai long)\b/;
 
 const STOP_KEYWORDS: [RegExp, Stop][] = [
