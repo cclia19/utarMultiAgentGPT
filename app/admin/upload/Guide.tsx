@@ -40,11 +40,11 @@ import { DOC_TYPES } from "@/lib/kb/uploadDetails";
 
 type Tone = "blue" | "green" | "amber" | "red" | "violet" | "slate";
 const TONE: Record<Tone, { tile: string; card: string; text: string }> = {
-    blue: { tile: "bg-blue-100 text-blue-700", card: "border-blue-200 bg-blue-50", text: "text-blue-900" },
+    blue: { tile: "bg-utar-mist text-utar-blue", card: "border-utar-sky bg-utar-mist", text: "text-utar-navy" },
     green: { tile: "bg-emerald-100 text-emerald-700", card: "border-emerald-200 bg-emerald-50", text: "text-emerald-900" },
     amber: { tile: "bg-amber-100 text-amber-700", card: "border-amber-200 bg-amber-50", text: "text-amber-900" },
-    red: { tile: "bg-red-100 text-red-700", card: "border-red-200 bg-red-50", text: "text-red-900" },
-    violet: { tile: "bg-violet-100 text-violet-700", card: "border-violet-200 bg-violet-50", text: "text-violet-900" },
+    red: { tile: "bg-red-50 text-utar-red", card: "border-red-200 bg-red-50", text: "text-red-900" },
+    violet: { tile: "bg-sky-100 text-sky-700", card: "border-sky-200 bg-sky-50", text: "text-sky-900" },
     slate: { tile: "bg-slate-100 text-slate-700", card: "border-slate-200 bg-white", text: "text-slate-900" },
 };
 
@@ -81,9 +81,9 @@ function Section({ n, id, title, intro, children }: { n: number; id: string; tit
     return (
         <section id={id} className="scroll-mt-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
             <div className="mb-6 flex items-start gap-4">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900 text-lg font-bold text-white">{n}</span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-utar-navy text-lg font-bold text-white ring-4 ring-red-100">{n}</span>
                 <div>
-                    <h2 className="text-2xl font-bold text-slate-900">{title}</h2>
+                    <h2 className="text-2xl font-bold text-utar-navy">{title}</h2>
                     {intro && <p className="mt-1 text-base text-slate-600">{intro}</p>}
                 </div>
             </div>
@@ -102,42 +102,83 @@ function KeyPoint({ tone = "blue", icon = AlertTriangle, children }: { tone?: To
     );
 }
 
-/** A drawing of part of the upload page. */
-function Screen({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="rounded-xl border border-slate-300 bg-slate-50 shadow-inner">
-            <div className="flex gap-1.5 border-b border-slate-200 px-3 py-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-            </div>
-            <div className="space-y-2 p-4">{children}</div>
-        </div>
-    );
-}
-function Field({ label, value, on }: { label: string; value: string; on?: boolean }) {
-    return (
-        <div className={`rounded-lg border px-3 py-2 text-sm ${on ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200" : "border-slate-200 bg-white"}`}>
-            <div className="text-[11px] uppercase tracking-wide text-slate-400">{label}</div>
-            <div className="font-medium text-slate-800">{value}</div>
-        </div>
-    );
-}
-function Btn({ children, primary }: { children: React.ReactNode; primary?: boolean }) {
-    return <span className={`inline-block rounded-lg px-3 py-1.5 text-sm font-semibold ${primary ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"}`}>{children}</span>;
+function Btn({ children }: { children: React.ReactNode }) {
+    return <span className="inline-block rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-utar-navy">{children}</span>;
 }
 
-function Step({ n, title, children, screen }: { n: number; title: string; children: React.ReactNode; screen: React.ReactNode }) {
+/** A numbered marker, as drawn on the screenshots. */
+function Mark({ children }: { children: React.ReactNode }) {
     return (
-        <div className="grid items-start gap-5 rounded-2xl border border-slate-200 p-5 md:grid-cols-[1fr_300px]">
-            <div className="flex gap-4">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold text-white">{n}</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-utar-red text-base font-bold text-white shadow-md ring-[3px] ring-white">{children}</span>
+    );
+}
+
+/** A real screenshot of the uploader. Click to open it full size. */
+function Shot({
+    src,
+    alt,
+    w,
+    h,
+    caption,
+    marks,
+    tone,
+    narrow,
+}: {
+    src: string;
+    alt: string;
+    w: number;
+    h: number;
+    caption?: string;
+    marks?: [number, number, string][];
+    tone?: "green" | "red";
+    narrow?: boolean;
+}) {
+    const frame = tone === "green" ? "border-emerald-400" : tone === "red" ? "border-utar-red" : "border-slate-300";
+    return (
+        <figure className={narrow ? "mx-auto max-w-xl" : ""}>
+            <a href={src} target="_blank" rel="noreferrer" title="Open full size" className={`relative block overflow-hidden rounded-xl border-2 bg-white shadow-lg ${frame}`}>
+                <img src={src} alt={alt} width={w} height={h} loading="lazy" className="block h-auto w-full" />
+                {marks?.map(([x, y, n]) => (
+                    <span key={n} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+                        <Mark>{n}</Mark>
+                    </span>
+                ))}
+            </a>
+            {caption && (
+                <figcaption className={`mt-2 text-center text-base font-medium ${tone === "green" ? "text-emerald-800" : tone === "red" ? "text-utar-red" : "text-slate-600"}`}>{caption}</figcaption>
+            )}
+        </figure>
+    );
+}
+
+function ShotStep({ n, title, text, children }: { n: number; title: string; text: React.ReactNode; children: React.ReactNode }) {
+    return (
+        <div>
+            <div className="mb-4 flex gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-utar-blue text-xl font-bold text-white">{n}</span>
                 <div className="space-y-2 text-base leading-relaxed text-slate-700">
-                    <h3 className="text-xl font-bold text-slate-900">{title}</h3>
-                    {children}
+                    <h3 className="text-xl font-bold text-utar-navy">{title}</h3>
+                    {text}
                 </div>
             </div>
-            <Screen>{screen}</Screen>
+            {children}
+        </div>
+    );
+}
+
+/** One question in step 1 and what each answer means. */
+function OptionGroup({ q, rows }: { q: string; rows: string[][] }) {
+    return (
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="bg-utar-navy px-4 py-2 text-sm font-semibold text-white">{q}</div>
+            <dl className="divide-y divide-slate-100">
+                {rows.map(([a, d]) => (
+                    <div key={a} className="grid grid-cols-[minmax(0,11rem)_1fr] gap-3 px-4 py-2 text-sm">
+                        <dt className="font-semibold text-utar-blue">{a}</dt>
+                        <dd className="text-slate-600">{d}</dd>
+                    </div>
+                ))}
+            </dl>
         </div>
     );
 }
@@ -146,13 +187,17 @@ export default function UploadGuide() {
     return (
         <div className="space-y-6 text-slate-800">
             {/* cover */}
-            <header className="rounded-2xl bg-gradient-to-br from-slate-900 to-blue-900 p-7 text-white shadow sm:p-10">
-                <div className="text-sm font-semibold uppercase tracking-widest text-blue-200">UTARCHAT · Staff guide</div>
+            <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-utar-navy via-utar-navy to-utar-blue p-7 text-white shadow sm:p-10">
+                <div className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-utar-red via-utar-red to-utar-blue" />
+                <div className="flex items-center gap-3">
+                    <img src="/logo.jpeg" alt="UTARCHAT" className="h-12 w-12 rounded-full bg-white" />
+                    <div className="text-sm font-semibold uppercase tracking-widest text-utar-sky">UTARCHAT · Staff guide</div>
+                </div>
                 <h1 className="mt-2 text-3xl font-bold sm:text-4xl">Uploading your department&apos;s documents</h1>
-                <p className="mt-3 max-w-3xl text-lg leading-relaxed text-blue-100">
+                <p className="mt-3 max-w-3xl text-lg leading-relaxed text-blue-50">
                     UTARCHAT answers students and staff using the documents your department uploads. Clear, current documents mean correct answers.
                 </p>
-                <div className="mt-8 text-sm font-semibold uppercase tracking-wide text-blue-200">The three rules</div>
+                <div className="mt-8 text-sm font-semibold uppercase tracking-wide text-utar-sky">The three rules</div>
                 <div className="mt-3 grid gap-4 md:grid-cols-3">
                     {[
                         [FileCheck2, "1", "Upload the original file", "The real Word or PDF. Not a summary, scan or copy."],
@@ -162,7 +207,7 @@ export default function UploadGuide() {
                         <div key={t} className="rounded-2xl bg-white p-5 text-slate-900 shadow">
                             <div className="flex items-center gap-3">
                                 <Tile icon={Icon} tone="blue" />
-                                <span className="text-4xl font-bold text-slate-200">{n}</span>
+                                <span className="text-4xl font-bold text-utar-red/25">{n}</span>
                             </div>
                             <div className="mt-3 text-xl font-bold">{t}</div>
                             <div className="mt-1 text-base text-slate-600">{d}</div>
@@ -174,8 +219,8 @@ export default function UploadGuide() {
             {/* contents */}
             <nav className="flex flex-wrap gap-2">
                 {SECTIONS.map(([id, label], i) => (
-                    <a key={id} href={`#${id}`} className="rounded-full border border-slate-300 bg-white px-4 py-2 text-base text-slate-700 shadow-sm hover:border-blue-400 hover:text-blue-700">
-                        <span className="mr-1.5 font-bold text-slate-400">{i + 1}</span>
+                    <a key={id} href={`#${id}`} className="rounded-full border border-slate-300 bg-white px-4 py-2 text-base text-slate-700 shadow-sm hover:border-utar-blue hover:text-utar-blue">
+                        <span className="mr-1.5 font-bold text-utar-red">{i + 1}</span>
                         {label}
                     </a>
                 ))}
@@ -220,8 +265,8 @@ export default function UploadGuide() {
                     ))}
                 </div>
 
-                <h3 className="mb-4 mt-10 flex items-center gap-3 text-2xl font-bold text-red-700">
-                    <span className="rounded-lg bg-red-600 px-3 py-1 text-base font-bold uppercase tracking-wide text-white">Never</span> upload these
+                <h3 className="mb-4 mt-10 flex items-center gap-3 text-2xl font-bold text-utar-red">
+                    <span className="rounded-lg bg-utar-red px-3 py-1 text-base font-bold uppercase tracking-wide text-white">Never</span> upload these
                 </h3>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {[
@@ -235,7 +280,7 @@ export default function UploadGuide() {
                         <div key={t} className="flex gap-4 rounded-2xl border-2 border-red-200 bg-red-50/60 p-5">
                             <div className="relative self-start">
                                 <Tile icon={Icon} tone="red" />
-                                <span className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 text-white">
+                                <span className="absolute -bottom-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-utar-red text-white">
                                     <X className="h-3.5 w-3.5" />
                                 </span>
                             </div>
@@ -297,7 +342,7 @@ export default function UploadGuide() {
                         <div className="mt-3 text-lg font-bold">Say who it applies to</div>
                         <div className="my-4 flex flex-wrap gap-2">
                             {["Students", "Staff", "Kampar", "Sungai Long", "Undergraduate", "Postgraduate", "Foundation"].map((x) => (
-                                <span key={x} className="rounded-full border border-blue-200 bg-white px-3 py-1 text-sm font-medium text-blue-800">
+                                <span key={x} className="rounded-full border border-utar-sky bg-white px-3 py-1 text-sm font-medium text-utar-blue">
                                     {x}
                                 </span>
                             ))}
@@ -351,85 +396,94 @@ export default function UploadGuide() {
             </Section>
 
             {/* 5 */}
-            <Section n={5} id="steps" title="How to upload" intro="The pictures on the right show where to click.">
-                <div className="space-y-4">
-                    <Step
-                        n={1}
-                        title="Sign in"
-                        screen={
-                            <>
-                                <Field label="Username" value="dgskprchatbot" on />
-                                <Field label="Password" value="••••••••••" />
-                                <div className="text-right">
-                                    <Btn primary>Sign in</Btn>
-                                </div>
-                            </>
-                        }
-                    >
-                        <p>
-                            Your username is your department&apos;s short name plus “chatbot”, e.g. <b>dgskprchatbot</b> (DGS Kampar), <b>dgsslchatbot</b> (DGS Sungai Long),{" "}
-                            <b>fictchatbot</b> (FICT).
-                        </p>
-                        <p>The UTARCHAT admin gives you the password. Your whole department shares this one account, so please keep the password as it is. Forgotten it? Ask the UTARCHAT admin.</p>
-                    </Step>
-                    <Step
-                        n={2}
-                        title="Describe the document"
-                        screen={
-                            <>
-                                <Field label="Document type" value="Procedure / how-to" on />
-                                <Field label="Who is it for" value="Students and staff" on />
-                                <Field label="Campus" value="Kampar campus" on />
-                            </>
-                        }
-                    >
-                        <p>Press “Upload a document”. Choose the type, who it is for and the campus. Add start and end dates if the document has them.</p>
-                    </Step>
-                    <Step
-                        n={3}
-                        title="Choose the file"
-                        screen={
-                            <>
-                                <Field label="File" value="UTAR-Bus-Booking.docx" on />
-                                <div className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">✓ Readable · 4,210 characters</div>
-                                <Field label="Title" value="Procedure for Booking of UTAR Bus (2026)" on />
-                            </>
-                        }
-                    >
-                        <p>
-                            The page checks the file straight away. <b>Green</b> means it can be read: glance at the text to make sure it is the right file. <b>Red</b> means it
-                            cannot be used (see section 7).
-                        </p>
-                        <p>Give it the document&apos;s official name and year.</p>
-                    </Step>
-                    <Step
-                        n={4}
-                        title="Confirm and upload"
-                        screen={
-                            <>
-                                <div className="text-sm text-slate-700">☑ Official document</div>
-                                <div className="text-sm text-slate-700">☑ Current version</div>
-                                <div className="text-sm text-slate-700">☑ No personal data</div>
-                                <div className="text-right">
-                                    <Btn primary>Upload now</Btn>
-                                </div>
-                            </>
-                        }
-                    >
-                        <p>Tick the three boxes, enter your name, and press “Upload now”. Keep the page open until the green message appears.</p>
-                    </Step>
-                    <Step
-                        n={5}
-                        title="Check it in UTARCHAT"
-                        screen={
-                            <>
-                                <div className="ml-auto w-fit rounded-2xl rounded-br-sm bg-blue-600 px-3 py-1.5 text-sm text-white">How do I book the UTAR bus?</div>
-                                <div className="w-fit rounded-2xl rounded-bl-sm bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm">Fill in the booking form and…</div>
-                            </>
-                        }
-                    >
-                        <p>A little later, ask UTARCHAT a question your document answers. If the answer is missing something, check it is written in the document and upload a newer version.</p>
-                    </Step>
+            <Section n={5} id="steps" title="How to upload, screen by screen" intro="These are real screens from the uploader, using FICT as the example.">
+                <div className="space-y-10">
+                    <ShotStep n={1} title="Sign in" text={<>
+                        <p>Go to the uploader and sign in with your department&apos;s account. The username is your department&apos;s short name plus “chatbot”, e.g. <b>fictchatbot</b>, <b>dgskprchatbot</b> (DGS Kampar), <b>dgsslchatbot</b> (DGS Sungai Long).</p>
+                        <p>The password comes from the UTARCHAT admin. Your department shares this one account, so <b>please keep the password as it is</b>. Forgotten it? Ask the UTARCHAT admin.</p>
+                    </>}>
+                        <Shot src="/guide/01-sign-in.png" alt="The sign-in page with the username fictchatbot" w={1792} h={792} />
+                    </ShotStep>
+
+                    <ShotStep n={2} title="Your documents page" text={<p>After signing in you see every document UTARCHAT uses for your department, newest first. The numbers on the picture show what each part does:</p>}>
+                        <Shot src="/guide/02-my-documents.png" alt="The FICT documents page" w={2400} h={1140} marks={[
+                            [75.7, 32, "1"],
+                            [8.2, 77, "2"],
+                            [43.5, 91.7, "3"],
+                            [65.3, 67.2, "4"],
+                            [80, 67.2, "5"],
+                            [87.7, 67.2, "6"],
+                        ]} />
+                        <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            {[
+                                ["Upload a document", "Add a new document. Start every upload here."],
+                                ["Date and source", "When it was uploaded. “Uploaded” = with this uploader; “Old uploader” = before version history existed."],
+                                ["Still current?", "Shown on documents older than 6 months. Check them."],
+                                ["Upload newer version", "Replace this document with an updated file."],
+                                ["History", "See every version and bring back an earlier one."],
+                                ["Remove", "Stop UTARCHAT using a document that is no longer valid."],
+                            ].map(([t, d], i) => (
+                                <li key={t} className="flex gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                                    <Mark>{i + 1}</Mark>
+                                    <div>
+                                        <div className="text-base font-bold text-utar-navy">{t}</div>
+                                        <div className="text-sm text-slate-600">{d}</div>
+                                    </div>
+                                </li>
+                            ))}
+                        </ol>
+                    </ShotStep>
+
+                    <ShotStep n={3} title="Describe the document" text={<p>Press <b>Upload a document</b>. The first screen asks three questions. Tap one answer for each. Add dates only if the document has them.</p>}>
+                        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                            <Shot src="/guide/03-step1-options.png" alt="Step 1: all the choices" w={1344} h={1684} caption="All the choices" />
+                            <div className="space-y-4">
+                                <OptionGroup q="What kind of document is it?" rows={DOC_TYPES.map((t) => [t.label, `e.g. ${t.example}`])} />
+                                <OptionGroup
+                                    q="Who is it for?"
+                                    rows={[
+                                        ["Students", "Only students (e.g. FYP registration)."],
+                                        ["Staff", "Only staff (e.g. staff claims)."],
+                                        ["Students and staff", "Both use it (e.g. venue booking)."],
+                                        ["Public / applicants", "Future students and visitors (e.g. entry requirements)."],
+                                    ]}
+                                />
+                                <OptionGroup
+                                    q="Which campus does it apply to?"
+                                    rows={[
+                                        ["Kampar campus", "Only Kampar."],
+                                        ["Sungai Long campus", "Only Sungai Long."],
+                                        ["Both campuses", "The same rule at both."],
+                                    ]}
+                                />
+                                <OptionGroup
+                                    q="Dates (optional)"
+                                    rows={[
+                                        ["Starts from", "The date the document takes effect, if stated."],
+                                        ["Valid until", "The date it expires, if stated (e.g. a schedule for one trimester)."],
+                                    ]}
+                                />
+                            </div>
+                        </div>
+                        <div className="mt-6">
+                            <Shot src="/guide/04-step1-filled.png" alt="Step 1 filled in for a FICT procedure" w={1344} h={1728} caption="Example: a FICT procedure for students at Kampar, starting 1 October 2026" narrow />
+                        </div>
+                    </ShotStep>
+
+                    <ShotStep n={4} title="Choose the file" text={<p>Press <b>Next</b>, then click the box (or drag your file onto it). The uploader reads the file straight away and shows you the text UTARCHAT will use. Give the document its official name and year.</p>}>
+                        <div className="grid items-start gap-6 lg:grid-cols-2">
+                            <Shot src="/guide/05-step2-file.png" alt="A readable Word file, shown in green" w={1344} h={1568} caption="Green: the file can be read. Check it is the right file, then press Next." tone="green" />
+                            <Shot src="/guide/09-refused.png" alt="A file that cannot be used, shown in red" w={1344} h={1480} caption="Red: the file cannot be used. You cannot continue. See section 7." tone="red" />
+                        </div>
+                    </ShotStep>
+
+                    <ShotStep n={5} title="Check and upload" text={<p>Check the summary at the top. Tick the three boxes, type your name (it goes into the document&apos;s history), and press <b>Upload now</b>.</p>}>
+                        <Shot src="/guide/06-step3-confirm.png" alt="Step 3: summary, three ticks, your name, Upload now" w={1344} h={1452} narrow />
+                    </ShotStep>
+
+                    <ShotStep n={6} title="Done" text={<p>A green message confirms the document is live. It appears at the top of your list as <b>Live · version 1</b>. Shortly afterwards, ask UTARCHAT a question it answers to check.</p>}>
+                        <Shot src="/guide/07-uploaded.png" alt="The green confirmation and the new document in the list" w={2400} h={940} />
+                    </ShotStep>
                 </div>
             </Section>
 
@@ -454,6 +508,16 @@ export default function UploadGuide() {
                             </div>
                         </div>
                     ))}
+                </div>
+                <div className="mt-6 grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
+                    <div className="text-base leading-relaxed text-slate-700">
+                        <h3 className="text-xl font-bold text-utar-navy">Version history</h3>
+                        <p className="mt-2">
+                            Press <b>History</b> on any document to see every version, when it was uploaded, by whom and what changed. Nothing is lost: press <b>Make live again</b> on an
+                            earlier version to bring it back.
+                        </p>
+                    </div>
+                    <Shot src="/guide/08-history.png" alt="Version history of the FICT procedure" w={896} h={600} />
                 </div>
                 <KeyPoint tone="amber" icon={CalendarClock}>
                     At the start of every trimester, look through your documents. Schedules, fees and deadlines change most often.
@@ -483,11 +547,11 @@ export default function UploadGuide() {
                 </div>
             </Section>
 
-            <div className="flex items-center gap-5 rounded-2xl border-2 border-blue-200 bg-blue-50 p-6">
+            <div className="flex items-center gap-5 rounded-2xl border-2 border-utar-sky bg-utar-mist p-6">
                 <Tile icon={LifeBuoy} tone="blue" big />
                 <div>
-                    <div className="text-xl font-bold text-blue-900">Need help?</div>
-                    <div className="text-base text-blue-900">For a new account, a forgotten password or any question, contact the UTARCHAT admin.</div>
+                    <div className="text-xl font-bold text-utar-navy">Need help?</div>
+                    <div className="text-base text-utar-navy">For a new account, a forgotten password or any question, contact the UTARCHAT admin.</div>
                 </div>
             </div>
         </div>

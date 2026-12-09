@@ -111,7 +111,7 @@ export function AccountsPanel() {
             {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex flex-wrap items-center gap-2">
                 <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a department…" className="w-64 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm" />
-                <button onClick={() => createAll()} disabled={!!busy} className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+                <button onClick={() => createAll()} disabled={!!busy} className="inline-flex items-center gap-1 rounded-lg bg-utar-navy px-3 py-1.5 text-sm text-white disabled:opacity-50">
                     {busy === "all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} Create all accounts &amp; download master list
                 </button>
                 <button onClick={() => createAll(true)} disabled={!!busy} className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50">
@@ -144,7 +144,7 @@ export function AccountsPanel() {
                                 <td className="space-x-1 whitespace-nowrap px-3 py-2 text-right">
                                     {busy === d.unitId && <Loader2 className="inline h-4 w-4 animate-spin text-zinc-400" />}
                                     {!d.exists ? (
-                                        <button onClick={() => act(d, "create")} className="inline-flex items-center gap-1 rounded bg-zinc-900 px-2 py-0.5 text-xs text-white">
+                                        <button onClick={() => act(d, "create")} className="inline-flex items-center gap-1 rounded bg-utar-navy px-2 py-0.5 text-xs text-white">
                                             <UserPlus className="h-3 w-3" /> Create account
                                         </button>
                                     ) : (

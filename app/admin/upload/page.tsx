@@ -114,19 +114,21 @@ function Login({ onDone }: { onDone: () => void }) {
     return (
         <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
             <div className="grid w-full max-w-4xl overflow-hidden rounded-xl bg-white shadow-xl md:grid-cols-2">
-                <div className="flex flex-col justify-between bg-slate-900 p-8 text-white">
+                <div className="relative flex flex-col justify-between overflow-hidden bg-utar-navy p-8 text-white">
+                    <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-utar-red via-utar-red to-utar-blue" />
                     <div>
-                        <div className="text-xs font-semibold uppercase tracking-widest text-slate-400">UTARCHAT · Staff</div>
+                        <img src="/logo.jpeg" alt="UTARCHAT" className="mb-4 h-14 w-14 rounded-full bg-white" />
+                        <div className="text-xs font-semibold uppercase tracking-widest text-utar-sky">UTARCHAT · Staff</div>
                         <h1 className="mt-1 text-2xl font-bold">Department document uploader</h1>
-                        <p className="mt-3 text-sm text-slate-300">Upload and update the official documents UTARCHAT uses to answer students and staff about your department.</p>
+                        <p className="mt-3 text-sm text-blue-100">Upload and update the official documents UTARCHAT uses to answer students and staff about your department.</p>
                     </div>
                     <div className="mt-8 space-y-3 text-sm">
                         {["Upload the original Word or PDF document", "One topic per document", "State who it applies to and which campus"].map((t) => (
-                            <div key={t} className="flex items-center gap-3 border-l-2 border-slate-500 pl-3 text-slate-200">
+                            <div key={t} className="flex items-center gap-3 border-l-2 border-utar-red pl-3 text-blue-50">
                                 {t}
                             </div>
                         ))}
-                        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-white underline underline-offset-4">
+                        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-utar-sky underline underline-offset-4">
                             <BookOpen className="h-4 w-4" /> Read the upload guide
                         </a>
                     </div>
@@ -150,7 +152,7 @@ function Login({ onDone }: { onDone: () => void }) {
                         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2.5" autoComplete="current-password" />
                     </label>
                     {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-                    <button disabled={busy || !username || !password} className="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white hover:bg-slate-800 disabled:bg-zinc-300">
+                    <button disabled={busy || !username || !password} className="w-full rounded-lg bg-utar-navy py-2.5 font-semibold text-white hover:bg-utar-blue disabled:bg-zinc-300">
                         {busy ? "Signing in…" : "Sign in"}
                     </button>
                     <p className="text-xs text-zinc-500">Your username is your department&apos;s short name plus “chatbot”. No account or forgot your password? Ask the UTARCHAT admin.</p>
@@ -326,12 +328,10 @@ export default function KnowledgeBaseAdmin() {
         <div className="min-h-screen bg-zinc-50 text-zinc-800">
             {user?.admin && <AdminNav />}
             {/* header */}
-            <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
+            <header className="sticky top-0 z-30 border-b border-zinc-200 border-t-4 border-t-utar-red bg-white/95 backdrop-blur">
                 <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white">
-                            <FileText className="h-5 w-5" />
-                        </div>
+                        <img src="/logo.jpeg" alt="UTARCHAT" className="h-10 w-10 rounded-full border border-zinc-200" />
                         <div>
                             <div className="font-bold text-zinc-900">UTARCHAT document uploader</div>
                             <div className="text-xs text-zinc-500">
@@ -354,7 +354,7 @@ export default function KnowledgeBaseAdmin() {
                         <button
                             key={t}
                             onClick={() => setTab(t)}
-                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm ${tab === t ? "border-slate-900 font-semibold text-slate-900" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}
+                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm ${tab === t ? "border-utar-navy font-semibold text-slate-900" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}
                         >
                             <Icon className="h-4 w-4" /> {label}
                         </button>
@@ -404,7 +404,7 @@ export default function KnowledgeBaseAdmin() {
                                     </p>
                                 </div>
                                 <div className="flex gap-2">
-                                    <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+                                    <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-lg bg-utar-navy px-4 py-2 text-sm font-semibold text-white">
                                         Open the guide
                                     </a>
                                     <button
@@ -457,7 +457,7 @@ export default function KnowledgeBaseAdmin() {
                                     </div>
                                     <button
                                         onClick={() => setWizard({ kind: "new" })}
-                                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-6 py-3.5 text-base font-semibold text-white hover:bg-slate-800"
+                                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-utar-navy px-6 py-3.5 text-base font-semibold text-white hover:bg-utar-blue"
                                     >
                                         <Plus className="h-5 w-5" /> Upload a document
                                     </button>
@@ -488,7 +488,7 @@ export default function KnowledgeBaseAdmin() {
                                             <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
                                                 Start with the documents students ask your office about most: procedures, forms, fees, schedules and contacts.
                                             </p>
-                                            <button onClick={() => setWizard({ kind: "new" })} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white">
+                                            <button onClick={() => setWizard({ kind: "new" })} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-utar-navy px-4 py-2 text-sm font-semibold text-white">
                                                 <Plus className="h-4 w-4" /> Upload your first document
                                             </button>
                                         </div>
@@ -528,7 +528,7 @@ export default function KnowledgeBaseAdmin() {
                                                         {(l || d?.origin === "manual") && (
                                                             <button
                                                                 onClick={() => setWizard(d ? { kind: "version", key: d.key, title: d.title } : { kind: "replace", legacyName: l!.name, title })}
-                                                                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                                                                className="inline-flex items-center gap-1 rounded-lg bg-utar-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-utar-blue"
                                                             >
                                                                 <Upload className="h-3.5 w-3.5" /> Upload newer version
                                                             </button>
@@ -578,7 +578,7 @@ export default function KnowledgeBaseAdmin() {
 
             {/* version history drawer */}
             {history && (
-                <div className="fixed inset-0 z-40 flex justify-end bg-zinc-900/30" onClick={() => setHistory(null)}>
+                <div className="fixed inset-0 z-40 flex justify-end bg-utar-navy/30" onClick={() => setHistory(null)}>
                     <aside onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
                         <div className="flex items-start justify-between gap-3">
                             <div>
@@ -679,7 +679,7 @@ function Activity({ runs, admin, onRefresh }: { runs: Run[]; admin: boolean; onR
                     <button
                         onClick={syncNow}
                         disabled={busy || cloudRun?.status === "in_progress" || cloudRun?.status === "queued"}
-                        className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-xl bg-utar-navy px-3 py-1.5 text-sm text-white disabled:opacity-50"
                     >
                         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Sync web pages now
                     </button>

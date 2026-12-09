@@ -36,7 +36,7 @@ export default function AccountsPage() {
                     {state === "forbidden" && <p className="text-sm text-amber-700">You are signed in as a department. Department accounts are managed by the UTARCHAT admin.</p>}
                     <input type="password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Admin password" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
                     {error && <p className="text-xs text-red-600">{error}</p>}
-                    <button disabled={!password} className="w-full rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-50">Sign in</button>
+                    <button disabled={!password} className="w-full rounded-lg bg-utar-navy py-2 text-sm text-white disabled:opacity-50">Sign in</button>
                 </form>
             </main>
         );
