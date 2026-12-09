@@ -9,6 +9,8 @@ test("usernames follow the department and campus", () => {
     assert.equal(A.defaultUsername("dgs-kampar"), "dgskprchatbot");
     assert.equal(A.defaultUsername("dgs-sungai-long"), "dgsslchatbot");
     assert.equal(A.defaultUsername("fict"), "fictchatbot");
+    assert.equal(A.defaultUsername("vp-student-alumni"), "ovpsdarchatbot");
+    assert.equal(A.defaultUsername("fass"), "faschatbot");
 });
 
 test("passwords hash and verify; generated ones are readable", () => {

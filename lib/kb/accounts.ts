@@ -39,8 +39,19 @@ export type KbUser = { username: string; admin: boolean; unitIds: string[] };
 
 const CAMPUS_SUFFIX: Record<string, string> = { kampar: "kpr", "sungai-long": "sl" };
 
+/** Where the unit id differs from the short name people use. */
+const USERNAME_OVERRIDES: Record<string, string> = { "vp-student-alumni": "ovpsdarchatbot", fass: "faschatbot" };
+
+/**
+ * Units no single department runs: General is UTAR-wide, Staff Expertise is
+ * refreshed monthly from the staff directory. Only the admin uploads there,
+ * so "create all" skips them.
+ */
+export const ADMIN_MANAGED_UNITS = ["general", "staff-expertise"];
+
 /** "dgs-kampar" → "dgskprchatbot", "fict" → "fictchatbot". Pure. */
 export function defaultUsername(unitId: string): string {
+    if (USERNAME_OVERRIDES[unitId]) return USERNAME_OVERRIDES[unitId];
     let id = unitId.toLowerCase();
     for (const [campus, short] of Object.entries(CAMPUS_SUFFIX)) {
         if (id.endsWith(`-${campus}`)) id = `${id.slice(0, -campus.length - 1)}${short}`;

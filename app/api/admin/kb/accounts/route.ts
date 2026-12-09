@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { defaultUsername, generatePassword, hashPassword, verifyPassword, weakPasswordReason, type KbAccount } from "@/lib/kb/accounts";
+import { ADMIN_MANAGED_UNITS, defaultUsername, generatePassword, hashPassword, verifyPassword, weakPasswordReason, type KbAccount } from "@/lib/kb/accounts";
 import { kbGuard, kbUnits } from "@/lib/kb/server";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +55,27 @@ export async function POST(req: NextRequest) {
 
     const guard = await kbGuard(req, { adminOnly: true });
     if (guard.error) return guard.error;
+
+    // Creates every department account that does not exist yet and returns
+    // the sign-in details once, for the master list. Existing accounts are
+    // left alone (their passwords are not shown again).
+    if (action === "create-all") {
+        const now = new Date().toISOString();
+        const rows = [];
+        for (const u of kbUnits().filter((x) => !ADMIN_MANAGED_UNITS.includes(x.id))) {
+            const username = defaultUsername(u.id);
+            const existing = await guard.accounts.get(username);
+            if (existing) {
+                rows.push({ unitId: u.id, name: u.name, shortLabel: u.shortLabel, username, password: "", status: existing.disabled ? "existing (disabled)" : "existing: password unchanged" });
+                continue;
+            }
+            const password = generatePassword();
+            await guard.accounts.save({ username, unitIds: [u.id], passwordHash: hashPassword(password), disabled: false, failedCount: 0, createdAt: now, passwordSetAt: now });
+            rows.push({ unitId: u.id, name: u.name, shortLabel: u.shortLabel, username, password, status: "new" });
+        }
+        return NextResponse.json({ ok: true, rows });
+    }
+
     const unit = kbUnits().find((u) => u.id === String(body?.unitId ?? ""));
     if (!unit) return NextResponse.json({ error: "Unknown department" }, { status: 400 });
     const username = defaultUsername(unit.id);

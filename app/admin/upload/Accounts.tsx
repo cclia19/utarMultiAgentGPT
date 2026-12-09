@@ -48,6 +48,32 @@ export function AccountsPanel() {
         }
     };
 
+    const createAll = async () => {
+        const missing = depts.filter((d) => !d.exists && !["general", "staff-expertise"].includes(d.unitId)).length;
+        if (!missing) return alert("Every department already has an account. Use Reset password for any department that needs a new one.");
+        if (!confirm(`Create accounts for the ${missing} departments without one, and download the master list?\n\nThe file contains the passwords. Keep it private and send it only to the person who distributes them.`)) return;
+        setBusy("all");
+        setError("");
+        try {
+            const { rows } = await post({ action: "create-all" });
+            const origin = location.origin;
+            const esc = (v: string) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+            const header = ["Department", "Short name", "Username", "Password", "Status", "Uploader", "Upload guide"];
+            const lines = rows.map((r: any) => [r.name, r.shortLabel, r.username, r.password, r.status, `${origin}/upload`, `${origin}/admin/upload/guide`].map(esc).join(","));
+            const csv = "\uFEFF" + [header.map(esc).join(","), ...lines].join("\r\n");
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+            a.download = `UTARCHAT-uploader-logins-${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            await load();
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setBusy("");
+        }
+    };
+
     const shown = depts.filter((d) => !filter || `${d.name} ${d.shortLabel} ${d.username}`.toLowerCase().includes(filter.toLowerCase()));
     const active = depts.filter((d) => d.exists && !d.disabled).length;
 
@@ -80,7 +106,12 @@ export function AccountsPanel() {
                 </div>
             )}
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a department…" className="w-64 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm" />
+            <div className="flex flex-wrap items-center gap-2">
+                <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a department…" className="w-64 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm" />
+                <button onClick={createAll} disabled={busy === "all"} className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+                    {busy === "all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} Create all accounts &amp; download master list
+                </button>
+            </div>
             <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
                 <table className="min-w-full text-sm">
                     <thead className="bg-zinc-50 text-left text-xs text-zinc-500">
