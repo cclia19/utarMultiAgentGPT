@@ -1859,13 +1859,15 @@ async function tryStaffDirectoryFallback(params: {
  */
 async function generatePublicWebFallback(params: Parameters<typeof generatePublicWebFallbackInner>[0]): Promise<WebFallbackResult> {
     const result = await generatePublicWebFallbackInner(params);
-    if (result.needsClarification || answerBody(result.text).length > 0) return result;
+    // The "FOLLOW-UPS:" line becomes suggestion buttons, not answer text.
+    const body = answerBody(result.text.replace(/^\s*FOLLOW-UPS:.*$/gim, ""));
+    if (result.needsClarification || body.length > 0) return result;
     const unit = params.selectedAgent?.label?.replace(/ Assistant$/, "") || "the relevant UTAR office";
     const site = getOrgUnitById(params.selectedAgent?.id).website;
     const contact = site ? `[${unit}](${site})` : unit;
     return {
         ...result,
-        text: `I couldn't find this in UTAR's documents or official web pages, so I'd rather not guess. 🔎\n\n**Next step:** Please check with ${contact}, who can confirm the details.${result.text.trim() ? `\n\n${result.text.trim()}` : ""}`,
+        text: `I don't have verified details on this from UTAR's official sources, so I'd rather not guess. 🔎\n\n**Next step:** Please check with ${contact}, who can confirm the details.${result.text.trim() ? `\n\n${result.text.trim()}` : ""}`,
     };
 }
 

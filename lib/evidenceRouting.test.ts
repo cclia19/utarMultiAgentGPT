@@ -16,3 +16,11 @@ test("the department whose documents answered most often ranks first", () => {
     assert.deepEqual(ranked.map((u) => u.id), ["dsa-kampar", "general"]);
     assert.deepEqual(rankOwners([], owners), []);
 });
+
+test("the picker's reply is read as known unit ids only, at most 5", async () => {
+    const { parsePickedIds } = await import("./evidenceRouting.ts");
+    const units = ["dsa-kampar", "ipsr", "deas", "fict", "dgs-kampar", "general"].map((id) => ({ id }) as any);
+    assert.deepEqual(parsePickedIds("ipsr, deas, made-up, DSA-Kampar", units), ["ipsr", "deas", "dsa-kampar"]);
+    assert.equal(parsePickedIds("ipsr deas fict dgs-kampar general dsa-kampar", units).length, 5);
+    assert.deepEqual(parsePickedIds("", units), []);
+});
