@@ -85,7 +85,7 @@ const RULES: { code: string; severity: "error" | "warn"; detail: string; test: (
 
 /** The answer without the appended "Official Links" section. */
 export function answerBody(text: string): string {
-    return String(text || "").split(/\n#{1,3}\s*🔗?\s*Official Links/i)[0].trim();
+    return String(text || "").split(/(?:^|\n)\s*#{1,3}\s*🔗?\s*Official Links/i)[0].trim();
 }
 
 export function lintAnswer(text: string): LintFlag[] {

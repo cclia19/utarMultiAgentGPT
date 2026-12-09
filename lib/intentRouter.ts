@@ -656,6 +656,7 @@ Routing principles:
 12. Private/sensitive:
     - CGPA, result, payment record, password, student ID, personal records -> private_sensitive.
     - NOTE: Only classify as "private_sensitive" if the user is asking to VIEW, REVEAL, check, or retrieve their specific personal value (e.g. checking their grades or showing their actual phone number/address).
+    - Questions about a procedure, fee, place or form are NOT private, even when they mention an ID, card, password or record: "where do I collect my student ID card", "lost student ID replacement fee", "how do I reset my portal password", "how do I get my transcript". Route them normally with retrievalNeeded = true.
     - If the user is asking HOW to update, change, or submit a request to update their personal information (e.g. asking for the "student details change form" or "FM-DACE-031" procedure), this is a public procedural request, NOT private_sensitive. It should be routed to the respective faculty or general assistant to search the knowledge base for the procedure.
     - No web fallback for private_sensitive.
 13. Context-setting:
