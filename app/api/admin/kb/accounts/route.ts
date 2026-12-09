@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_MANAGED_UNITS, defaultUsername, generatePassword, hashPassword, verifyPassword, weakPasswordReason, type KbAccount } from "@/lib/kb/accounts";
+import { ADMIN_MANAGED_UNITS, defaultUsername, generatePassword, hashPassword, type KbAccount } from "@/lib/kb/accounts";
 import { kbGuard, kbUnits } from "@/lib/kb/server";
 
 export const dynamic = "force-dynamic";
@@ -32,25 +32,16 @@ export async function GET(req: NextRequest) {
  * POST { action, ... }
  *   create | reset  { unitId }   admin: new random password, returned once
  *   disable | enable { unitId }  admin
- *   change { current, next }     a department changes its own password
+ *   create-all | reset-all       admin: every department, passwords returned once
  */
 export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action ?? "");
 
+    // Departments share one account, so only the admin sets passwords
+    // (a self-service change would lock out colleagues and outdate the master list).
     if (action === "change") {
-        const guard = await kbGuard(req);
-        if (guard.error) return guard.error;
-        if (guard.user.admin) return NextResponse.json({ error: "The admin password is the dashboard password (set on Vercel)." }, { status: 400 });
-        const account = await guard.accounts.get(guard.user.username);
-        if (!account || !verifyPassword(String(body?.current ?? ""), account.passwordHash)) {
-            return NextResponse.json({ error: "Your current password is wrong." }, { status: 400 });
-        }
-        const next = String(body?.next ?? "");
-        const weak = weakPasswordReason(next);
-        if (weak) return NextResponse.json({ error: weak }, { status: 400 });
-        await guard.accounts.save({ ...account, passwordHash: hashPassword(next), passwordSetAt: new Date().toISOString() });
-        return NextResponse.json({ ok: true });
+        return NextResponse.json({ error: "Passwords are managed by the UTARCHAT admin." }, { status: 403 });
     }
 
     const guard = await kbGuard(req, { adminOnly: true });
@@ -59,12 +50,20 @@ export async function POST(req: NextRequest) {
     // Creates every department account that does not exist yet and returns
     // the sign-in details once, for the master list. Existing accounts are
     // left alone (their passwords are not shown again).
-    if (action === "create-all") {
+    // reset-all gives every existing account a new password too (for a lost master list).
+    if (action === "create-all" || action === "reset-all") {
+        const resetAll = action === "reset-all";
         const now = new Date().toISOString();
         const rows = [];
         for (const u of kbUnits().filter((x) => !ADMIN_MANAGED_UNITS.includes(x.id))) {
             const username = defaultUsername(u.id);
             const existing = await guard.accounts.get(username);
+            if (existing && resetAll) {
+                const password = generatePassword();
+                await guard.accounts.save({ ...existing, passwordHash: hashPassword(password), failedCount: 0, lockedUntil: undefined, passwordSetAt: now });
+                rows.push({ unitId: u.id, name: u.name, shortLabel: u.shortLabel, username, password, status: existing.disabled ? "password reset (account disabled)" : "password reset" });
+                continue;
+            }
             if (existing) {
                 rows.push({ unitId: u.id, name: u.name, shortLabel: u.shortLabel, username, password: "", status: existing.disabled ? "existing (disabled)" : "existing: password unchanged" });
                 continue;

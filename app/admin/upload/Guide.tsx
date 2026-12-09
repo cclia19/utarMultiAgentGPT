@@ -370,7 +370,7 @@ export default function UploadGuide() {
                             Your username is your department&apos;s short name plus “chatbot”, e.g. <b>dgskprchatbot</b> (DGS Kampar), <b>dgsslchatbot</b> (DGS Sungai Long),{" "}
                             <b>fictchatbot</b> (FICT).
                         </p>
-                        <p>The UTARCHAT admin gives you the first password. Change it after signing in (“Change password”, top right).</p>
+                        <p>The UTARCHAT admin gives you the password. Your whole department shares this one account, so please keep the password as it is. Forgotten it? Ask the UTARCHAT admin.</p>
                     </Step>
                     <Step
                         n={2}
