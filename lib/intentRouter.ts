@@ -1,3 +1,4 @@
+import { unitHandles } from "./unitResponsibilities";
 import { ai, MODEL_NAME } from "./gemini";
 import { geminiErrorInfo } from "./analytics/metrics";
 import {
@@ -90,12 +91,13 @@ function extractJson(text: string): any {
 function buildOrgUnitList(): string {
     return getChatEnabledOrgUnits()
         .map((unit) => {
+            const handles = unitHandles(unit.id);
             return `- id: ${unit.id}
   name: ${unit.name}
   shortLabel: ${unit.shortLabel}
   type: ${unit.type}
   campus: ${unit.campus || "not specified"}
-  aliases: ${unit.aliases.join(", ")}`;
+  aliases: ${unit.aliases.join(", ")}${handles.length ? `\n  handles: ${handles.join("; ")}` : ""}`;
         })
         .join("\n");
 }
@@ -612,6 +614,7 @@ Latest user message:
 ${message}
 
 Routing principles:
+0. Each assistant's "handles" list says what that unit is responsible for (taken from its official website and its own documents). Route to the unit whose "handles" covers the question. Prefer the specific unit that owns a procedure over a central office (General Assistant, Registrar) unless no unit's list covers it.
 1. Understand meaning, not keywords.
 2. Broad university-wide questions go to General Assistant.
    Examples: UTAR president, vice president, campus, location, faculties, general offices, university-wide info.

@@ -1,3 +1,4 @@
+import { unreadableReason } from "@/lib/kb/readability";
 import { NextRequest, NextResponse } from "next/server";
 import { isLegacyDocument, kbGuard, kbUnits, slug } from "@/lib/kb/server";
 import { convertUpload, MAX_UPLOAD_BYTES } from "@/lib/kb/convert";
@@ -52,6 +53,11 @@ export async function POST(req: NextRequest) {
         const converted = hasText
             ? { kind: `${sourceName.split(".").pop()} (converted in browser)`, text: String(text), file: undefined }
             : await convertUpload((file as File).name, new Uint8Array(await (file as File).arrayBuffer()), title);
+        // Refuse text File Search cannot read (program output, scans, broken encoding).
+        const unreadable = converted.file ? null : unreadableReason(converted.text);
+        if (unreadable) {
+            return NextResponse.json({ error: `Not uploaded: ${unreadable}` }, { status: 422 });
+        }
         const item = await publishDraft(
             { key, unitId: unit.id, storeName: unit.storeName, title, origin: "manual", text: converted.text, file: converted.file, author: `admin:${author}`.slice(0, 100), note },
             guard.deps

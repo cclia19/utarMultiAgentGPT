@@ -10,6 +10,7 @@ import type { BlockReason } from "@/lib/abuse/checks";
 import { ai, MODEL_NAME } from "@/lib/gemini";
 import { getAgentById } from "@/lib/agents";
 import { findOwnersByEvidence } from "@/lib/evidenceRouting";
+import { unitHandles } from "@/lib/unitResponsibilities";
 import { answerBody } from "@/lib/answerLint";
 import { detectAgentFromText } from "@/lib/routing";
 import { looksLikeFactualQuestion, CASUAL_INTENT_CATEGORIES } from "@/lib/factualQuestion";
@@ -3394,9 +3395,14 @@ async function handleChat(
         // has its own page). Without a faculty, ask for it instead of answering
         // with a generic central-office reply.
         const isFaculty = (id?: string) => Boolean(id) && getOrgUnitById(id).type === "faculty";
+        // A unit whose own responsibilities include industrial training or
+        // careers (e.g. DARP for JobZone) answers directly.
+        const ownsInternships = (id?: string) =>
+            Boolean(id) && unitHandles(id!).some((h) => /industrial training|internship|career/i.test(h));
         if (
             isInternshipQuestion(rawMessage) &&
             !isFaculty(selectedAgent.id) &&
+            !ownsInternships(selectedAgent.id) &&
             !isFaculty(previousAgent.id) &&
             !(hasSecondary && isFaculty(secondaryAgent!.id))
         ) {

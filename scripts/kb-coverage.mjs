@@ -153,7 +153,7 @@ Return JSON.`,
 }
 
 // ---- 3. ask the local chatbot ----
-async function askBot(question, i) {
+async function askBotOnce(question, i) {
     const t = Date.now();
     const res = await fetch(`${BASE}/api/chat`, {
         method: "POST",
@@ -164,6 +164,14 @@ async function askBot(question, i) {
     spendRm += ((metrics.inputTokens ?? 0) * RM_IN) + ((metrics.outputTokens ?? 0) * RM_OUT);
     const j = await res.json().catch(() => ({}));
     return { status: res.status, ms: Date.now() - t, agent: j.selectedAgentId ?? "", source: j.sourceMode ?? "", citations: j.citations ?? [], text: String(j.text ?? "") };
+}
+
+/** Ask, retrying once after 20 s when Gemini was briefly unavailable. */
+async function askBot(question, i) {
+    const first = await askBotOnce(question, i);
+    if (!/temporarily unavailable/i.test(first.text)) return first;
+    await new Promise((r) => setTimeout(r, 20000));
+    return askBotOnce(question, i + 1000);
 }
 
 // ---- 4. grade ----
@@ -200,6 +208,7 @@ function cause(c) {
     if (c.verdict === "correct") return "ok";
     if (c.docUnreadable) return "document unreadable";
     if (c.bot.status !== 200) return `chatbot error ${c.bot.status}`;
+    if (/temporarily unavailable/i.test(c.bot.text || "")) return "Gemini outage during test (not a chatbot fault)";
     const shortcut = ["officialSchedule", "staffDirectory", "none", "generalWeb"].includes(c.bot.source);
     if (shortcut && !c.citedDoc) return `shortcut took over (${c.bot.source})`;
     if (!c.ownerUnits.includes(c.bot.agent) && !c.citedDoc) return "wrong department";
