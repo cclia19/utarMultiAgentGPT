@@ -9,6 +9,9 @@ import { sendAlert } from "@/lib/abuse/alert";
 import type { BlockReason } from "@/lib/abuse/checks";
 import { ai, MODEL_NAME } from "@/lib/gemini";
 import { getAgentById } from "@/lib/agents";
+import { findOwnersByEvidence } from "@/lib/evidenceRouting";
+import { unitHandles } from "@/lib/unitResponsibilities";
+import { answerBody } from "@/lib/answerLint";
 import { detectAgentFromText } from "@/lib/routing";
 import { looksLikeFactualQuestion, CASUAL_INTENT_CATEGORIES } from "@/lib/factualQuestion";
 import { trySmallTalkReply, tryGreetingReply, AVO_DADDY_REPLY } from "@/lib/smallTalk";
@@ -35,8 +38,8 @@ import {
     type StaffRecord,
 } from "@/lib/staffDirectory";
 import { isPersonRoleQuestion } from "@/lib/personRoleQuestion";
-import { getOrgUnitById } from "@/lib/orgUnits";
-import { staffNameFromQuestion } from "@/lib/staffNameQuestion";
+import { getOrgUnitById, findOrgUnitByHint } from "@/lib/orgUnits";
+import { staffNameQuery } from "@/lib/staffNameQuestion";
 import { isStride25Overview, mentionsStride25, stride25FollowUps, stride25Reply } from "@/lib/stride25";
 import { DIRECT_LINKS_RULE, contactRule, verifiedLinks } from "@/lib/utarLinks";
 import { CLARIFY_LANGUAGE_NAMES, clarificationNeedsTranslation } from "@/lib/clarifyLanguage";
@@ -897,7 +900,10 @@ function isInstitutionalLeadershipQuestion(message: string): boolean {
         "utar management",
     ];
 
-    return signals.some((signal) => lower.includes(normalize(signal)));
+    // Whole words only: "registra" (a misspelling of registrar) is also the
+    // start of "registration", which sent every registration question past
+    // the knowledge base to the web.
+    return signals.some((signal) => new RegExp(`(^|\\s)${normalize(signal).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`).test(lower));
 }
 
 function isProfileQuestion(message: string): boolean {
@@ -995,39 +1001,15 @@ function isSupervisorRecommendationQuestion(message: string): boolean {
 }
 
 function isSensitiveOrInternalQuestion(message: string): boolean {
-    const lower = message.toLowerCase();
-
-    const sensitiveSignals = [
-        "password",
-        "login",
-        "student id",
-        "ic number",
-        "nric",
-        "disciplinary record",
-        "medical record",
-        "fee outstanding",
-        "payment record",
-        "salary",
-        "private",
-        "confidential",
-        "internal memo",
-        "personal data",
-        "my refund status",
-        "my payment record",
-        "my result",
-        "my results",
-        "my grade",
-        "my grades",
-        "my cgpa",
-        "my gpa",
-        "my disciplinary",
-        "check my result",
-        "check my grade",
-        "check my cgpa",
-        "check my gpa",
-    ];
-
-    return sensitiveSignals.some((signal) => lower.includes(signal));
+    // Safety net only: requests to look up the user's OWN record. Whether a
+    // question is private is decided by meaning in the router (rule 12,
+    // routeType "private_sensitive"). Single words such as "student id",
+    // "password" or "login" used to refuse ordinary procedure questions
+    // ("where do I collect my student ID card?", "how do I reset my portal
+    // password?").
+    const lower = normalize(message);
+    const ownRecord = /\b(check|show|see|view|what is|whats|what are|tell me|give me)\s+(me\s+)?my\s+(results?|grades?|cgpa|gpa|marks?|transcript|payment record|refund status|outstanding fees?|fee outstanding|disciplinary record|medical record|ic number|nric)\b/;
+    return ownRecord.test(lower) || /\bmy (cgpa|gpa|disciplinary record|medical record|payment record|refund status)\b/.test(lower);
 }
 
 function isLikelyUtarQuestion(message: string): boolean {
@@ -1813,9 +1795,18 @@ I can't confirm who currently holds that position from UTAR's official staff dir
  * current admin positions, department and contacts. Null (documents answer)
  * when nobody or too many people match the name.
  */
-async function answerStaffByName(name: string): Promise<WebFallbackResult | null> {
+async function answerStaffByName(name: string, unitHint: string | null = null): Promise<WebFallbackResult | null> {
     try {
-        const records = await lookupStaff({ deptCodes: ["ALL"], name });
+        // "Dr Wei of FED": search that faculty / department only, so a short
+        // name that is common across UTAR still finds the one person.
+        let deptCodes = ["ALL"];
+        const unit = unitHint ? findOrgUnitByHint(unitHint) : null;
+        if (unit) {
+            const codes = resolveDeptCodes(unit, await getDeptCatalog());
+            if (codes.length) deptCodes = codes;
+        }
+        let records = await lookupStaff({ deptCodes, name });
+        if (records.length > 3 && unitHint && deptCodes[0] === "ALL") records = matchQualifier(records, qualifierTerms(unitHint));
         if (records.length < 1 || records.length > 3) return null;
         const directoryLink = { title: "UTAR Staff Directory", uri: "https://www2.utar.edu.my/staffListSearchV2.jsp" };
         const text = ["### 📌 Summary", "", formatStaffRecords(records)].join("\n");
@@ -1863,7 +1854,25 @@ async function tryStaffDirectoryFallback(params: {
     });
 }
 
-async function generatePublicWebFallback(params: {
+/**
+ * The web answer, never empty. Some paths cleaned the answer down to nothing
+ * and returned only the "Official Links" block, which reads as a broken reply.
+ */
+async function generatePublicWebFallback(params: Parameters<typeof generatePublicWebFallbackInner>[0]): Promise<WebFallbackResult> {
+    const result = await generatePublicWebFallbackInner(params);
+    // The "FOLLOW-UPS:" line becomes suggestion buttons, not answer text.
+    const body = answerBody(result.text.replace(/^\s*FOLLOW-UPS:.*$/gim, ""));
+    if (result.needsClarification || body.length > 0) return result;
+    const unit = params.selectedAgent?.label?.replace(/ Assistant$/, "") || "the relevant UTAR office";
+    const site = getOrgUnitById(params.selectedAgent?.id).website;
+    const contact = site ? `[${unit}](${site})` : unit;
+    return {
+        ...result,
+        text: `I don't have verified details on this from UTAR's official sources, so I'd rather not guess. 🔎\n\n**Next step:** Please check with ${contact}, who can confirm the details.${result.text.trim() ? `\n\n${result.text.trim()}` : ""}`,
+    };
+}
+
+async function generatePublicWebFallbackInner(params: {
     effectiveMessage: string;
     selectedAgent: any;
     profileMode: boolean;
@@ -3386,9 +3395,14 @@ async function handleChat(
         // has its own page). Without a faculty, ask for it instead of answering
         // with a generic central-office reply.
         const isFaculty = (id?: string) => Boolean(id) && getOrgUnitById(id).type === "faculty";
+        // A unit whose own responsibilities include industrial training or
+        // careers (e.g. DARP for JobZone) answers directly.
+        const ownsInternships = (id?: string) =>
+            Boolean(id) && unitHandles(id!).some((h) => /industrial training|internship|career/i.test(h));
         if (
             isInternshipQuestion(rawMessage) &&
             !isFaculty(selectedAgent.id) &&
+            !ownsInternships(selectedAgent.id) &&
             !isFaculty(previousAgent.id) &&
             !(hasSecondary && isFaculty(secondaryAgent!.id))
         ) {
@@ -3472,12 +3486,13 @@ async function handleChat(
         // website shows) comes first. Uploaded documents such as handbooks can
         // be older than the latest appointments, so they only answer when the
         // directory has no match.
-        const staffName = staffNameFromQuestion(rawMessage) || staffNameFromQuestion(effectiveMessage);
+        const staffQuery = staffNameQuery(rawMessage) || staffNameQuery(effectiveMessage);
+        const staffName = staffQuery?.name ?? null;
         if (isPersonRoleQuestion(effectiveMessage).isRoleQuestion || staffName) {
             sink?.status("staffDirectory", "Checking UTAR Staff Directory...");
             const fromDirectory = isPersonRoleQuestion(effectiveMessage).isRoleQuestion
                 ? await answerFromStaffDirectory({ effectiveMessage, selectedAgent, nullIfNotFound: true })
-                : await answerStaffByName(staffName!);
+                : await answerStaffByName(staffName!, staffQuery?.unit ?? null);
             if (fromDirectory) {
                 return NextResponse.json({
                     text: fromDirectory.text,
@@ -3870,6 +3885,56 @@ LANGUAGE RULE:
                 contextSummary: updatedContextSummary,
                 routeType: routerResult.routeType,
             });
+        }
+
+        // The chosen department's documents have no answer. Before the web,
+        // check whether another department's documents do (the router picks
+        // from the question alone and sometimes picks a central office for a
+        // department's own procedure), and if so answer again as that
+        // department. See lib/evidenceRouting.ts.
+        if (!generalTopic && pageUrls.length === 0 && !isProfileQuestion(effectiveMessage)) {
+            sink?.status("fileSearch", "Checking other UTAR departments...");
+            const owners = await findOwnersByEvidence({ ai, model: MODEL_NAME, question: effectiveMessage, excludeStores: storeNames });
+            const owner = owners[0] ? getAgentById(owners[0].id) : null;
+            if (owner && owner.id === owners[0].id && owner.storeResourceIds?.length) {
+                console.warn(`[evidenceRouting] ${selectedAgent.id} had no answer; ${owner.id}'s documents do`);
+                try {
+                    const ownerInstruction = singleStoreSystemInstruction.replace(selectedAgent.scopeInstruction, owner.scopeInstruction);
+                    const result = await executeFileSearchAttempt({
+                        request: buildFileSearchReq(owner.storeResourceIds, ownerInstruction),
+                        sink,
+                        effectiveMessage,
+                        timeoutMs: 15000,
+                    });
+                    const ownerRaw = result.fileResponse ? extractResponseText(result.fileResponse) : "";
+                    const ownerText = finalClean(ownerRaw);
+                    const ownerCitations = result.fileResponse ? extractCitations(result.fileResponse) : [];
+                    const ownerFound =
+                        !result.isRecoverableFailure &&
+                        ownerText.length > 0 &&
+                        !shouldUseWebFallback(ownerRaw, effectiveMessage) &&
+                        !(ownerCitations.length === 0 && ownerText.length < 50);
+                    if (ownerFound) {
+                        if (result.streamedText && result.streamedText !== ownerText) sink?.replace(ownerText);
+                        return NextResponse.json({
+                            text: ownerText,
+                            citations: ownerCitations,
+                            sourceMode: "fileSearch",
+                            storeDisplayName: owner.storeDisplayName || "",
+                            selectedAgentId: owner.id,
+                            selectedAgentLabel: owner.label,
+                            needsClarification: false,
+                            pendingQuestion: null,
+                            lastResolvedTopic: inferResolvedTopic(effectiveMessage, ownerText) || lastResolvedTopic,
+                            contextSummary: updatedContextSummary,
+                            routeType: routerResult.routeType,
+                        });
+                    }
+                    if (result.streamedText) sink?.reset();
+                } catch (err: any) {
+                    console.warn(`[evidenceRouting] answer from ${owner.id} failed: ${err?.message || err}`);
+                }
+            }
         }
 
         const staffDirResponse = await tryStaffDirectoryFallback({

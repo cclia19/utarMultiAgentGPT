@@ -1,3 +1,4 @@
+import { unitHandles } from "./unitResponsibilities";
 import { ai, MODEL_NAME } from "./gemini";
 import { geminiErrorInfo } from "./analytics/metrics";
 import {
@@ -90,12 +91,13 @@ function extractJson(text: string): any {
 function buildOrgUnitList(): string {
     return getChatEnabledOrgUnits()
         .map((unit) => {
+            const handles = unitHandles(unit.id);
             return `- id: ${unit.id}
   name: ${unit.name}
   shortLabel: ${unit.shortLabel}
   type: ${unit.type}
   campus: ${unit.campus || "not specified"}
-  aliases: ${unit.aliases.join(", ")}`;
+  aliases: ${unit.aliases.join(", ")}${handles.length ? `\n  handles: ${handles.join("; ")}` : ""}`;
         })
         .join("\n");
 }
@@ -612,6 +614,7 @@ Latest user message:
 ${message}
 
 Routing principles:
+0. Each assistant's "handles" list says what that unit is responsible for (taken from its official website and its own documents). Route to the unit whose "handles" covers the question. Prefer the specific unit that owns a procedure over a central office (General Assistant, Registrar) unless no unit's list covers it.
 1. Understand meaning, not keywords.
 2. Broad university-wide questions go to General Assistant.
    Examples: UTAR president, vice president, campus, location, faculties, general offices, university-wide info.
@@ -641,7 +644,11 @@ Routing principles:
     - Financial loan / PTPTN / scholarship / funding -> scholarship or finance. (NOTE: Local faculty student assistance funds / "助学金" asked within a faculty context should stay in the faculty context, as some faculties like FCS/中华研究院 administer their own local student assistance funds).
    - Book / academic resource -> library.
    - Physical object / equipment / cable / adapter / tool -> faculty/lab/IT context, not scholarship.
-   - Room / venue / facility -> ask campus/facility clarification unless a clear unit exists.
+   - Booking a venue, hall, foyer, lecture theatre, teaching room or event space, or checking its availability -> the Department of General Services of that campus ("dgs-kampar" / "dgs-sungai-long"), NOT the Department of Estates and Facilities (DEF). DGS handles venue allocation and online venue booking.
+   - Booking, renting or chartering a UTAR bus, car, Avanza, van or box van, and the charges for it -> DGS of that campus. This is not the bus timetable.
+   - DEF handles buildings, repairs, maintenance, air-conditioning and physical facilities, not bookings.
+   - Room codes tell the campus: Sungai Long blocks start with K plus a letter (KA, KB, KC, KD, KE, KF ... e.g. "KB104", "KA201"), so route to the Sungai Long office. Kampar blocks are a single letter (e.g. "D101", "N003", "E-2-11") -> Kampar office.
+   - If the campus is not stated for a DGS booking question, set needsClarification = true with a campus question (the system then answers from both campus offices).
 10. Acronyms:
     - Infer using context when reasonable.
     - If ambiguous, ask clarification.
@@ -652,6 +659,7 @@ Routing principles:
 12. Private/sensitive:
     - CGPA, result, payment record, password, student ID, personal records -> private_sensitive.
     - NOTE: Only classify as "private_sensitive" if the user is asking to VIEW, REVEAL, check, or retrieve their specific personal value (e.g. checking their grades or showing their actual phone number/address).
+    - Questions about a procedure, fee, place or form are NOT private, even when they mention an ID, card, password or record: "where do I collect my student ID card", "lost student ID replacement fee", "how do I reset my portal password", "how do I get my transcript". Route them normally with retrievalNeeded = true.
     - If the user is asking HOW to update, change, or submit a request to update their personal information (e.g. asking for the "student details change form" or "FM-DACE-031" procedure), this is a public procedural request, NOT private_sensitive. It should be routed to the respective faculty or general assistant to search the knowledge base for the procedure.
     - No web fallback for private_sensitive.
 13. Context-setting:

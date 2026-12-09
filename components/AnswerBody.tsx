@@ -1,6 +1,6 @@
 "use client";
 
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { hideFollowUpLine } from "@/lib/followUps";
 
@@ -22,8 +22,16 @@ function linkText(href: string | undefined, children: React.ReactNode): React.Re
     }
 }
 
+// Phone numbers ("tel:") are tappable; everything else keeps the safe default.
+const urlTransform = (url: string) => (/^tel:\+?[0-9]+$/.test(url) ? url : defaultUrlTransform(url));
+
 const markdownComponents: Components = {
-    a: ({ href, children }) => (
+    a: ({ href, children }) =>
+        href?.startsWith("tel:") ? (
+            <a href={href} className="font-medium text-indigo-600 underline decoration-indigo-300 underline-offset-2 dark:text-indigo-300">
+                {children}
+            </a>
+        ) : (
         <a
             href={href}
             target="_blank"
@@ -32,7 +40,7 @@ const markdownComponents: Components = {
         >
             {linkText(href, children)} ↗
         </a>
-    ),
+        ),
     p: ({ children }) => <p className="my-2 leading-relaxed">{children}</p>,
     h3: ({ children }) => <h3 className="mt-4 mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">{children}</h3>,
     ul: ({ children }) => <ul className="my-2 list-disc pl-5 space-y-1">{children}</ul>,
@@ -64,7 +72,7 @@ const PROSE =
 function Markdown({ text }: { text: string }) {
     return (
         <div className={PROSE}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+            <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents} urlTransform={urlTransform}>
                 {text}
             </ReactMarkdown>
         </div>

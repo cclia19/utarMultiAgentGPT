@@ -74,6 +74,7 @@ export async function publishDraft(
                 kb_author: draft.author.slice(0, 100),
                 kb_updated: new Date().toISOString().slice(0, 10),
                 ...(draft.sourceUrl ? { kb_source: draft.sourceUrl.slice(0, 250) } : {}),
+                ...Object.fromEntries(Object.entries(draft.details ?? {}).filter(([, v]) => v).map(([k, v]) => [`kb_${k}`, v.slice(0, 250)])),
             },
         });
         await deps.store.setLive(draft.key, version, geminiDocument);

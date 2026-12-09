@@ -20,8 +20,8 @@ const REPLIES: Record<Lang, Record<BlockReason, (n: { maxChars: number }) => str
         repeat_recent: () => "You asked this a moment ago. Please wait a minute and try again, or ask it a different way.",
         blocked_client: () => "UTARCHAT is not available from this device. For help, please contact the UTAR office directly.",
         rate_minute: () => "You're sending messages quickly. Please wait a minute, then try again. ⏳",
-        rate_day: () => "You've reached today's question limit. Please come back tomorrow, or contact the UTAR office directly for urgent questions.",
-        budget: () => "UTARCHAT is very busy today. Please come back tomorrow. For urgent questions, contact the UTAR office directly.",
+        rate_day: () => "Thanks for chatting with me so much today! 😊 You've reached today's question limit, and I'll be ready for you again tomorrow. If it can't wait, UTAR's friendly staff can help you right away:\n\n📞 **Kampar campus:** [05-468 8888](tel:+6054688888)\n\n📞 **Sungai Long campus:** [03-9086 0288](tel:+60390860288)\n\nThey'll be happy to help.",
+        budget: () => "So many students are asking questions today that I need a short rest! 😊 I'll be back tomorrow. If your question can't wait, UTAR's friendly staff can help you right away:\n\n📞 **Kampar campus:** [05-468 8888](tel:+6054688888)\n\n📞 **Sungai Long campus:** [03-9086 0288](tel:+60390860288)\n\nThey'll be happy to help.",
         limit_store: () => "UTARCHAT can't take questions right now. Please try again in a few minutes.",
     },
     ms: {
@@ -36,8 +36,8 @@ const REPLIES: Record<Lang, Record<BlockReason, (n: { maxChars: number }) => str
         repeat_recent: () => "Anda bertanya soalan ini sebentar tadi. Sila tunggu seminit dan cuba lagi, atau tanya dengan cara lain.",
         blocked_client: () => "UTARCHAT tidak tersedia daripada peranti ini. Sila hubungi pejabat UTAR secara terus.",
         rate_minute: () => "Anda menghantar mesej terlalu cepat. Sila tunggu seminit, kemudian cuba lagi. ⏳",
-        rate_day: () => "Anda telah mencapai had soalan hari ini. Sila kembali esok, atau hubungi pejabat UTAR untuk soalan segera.",
-        budget: () => "UTARCHAT sangat sibuk hari ini. Sila kembali esok. Untuk soalan segera, hubungi pejabat UTAR secara terus.",
+        rate_day: () => "Terima kasih kerana banyak berbual dengan saya hari ini! 😊 Anda telah mencapai had soalan hari ini, dan saya akan bersedia semula esok. Jika perlu segera, staf UTAR boleh membantu anda:\n\n📞 **Kampus Kampar:** [05-468 8888](tel:+6054688888)\n\n📞 **Kampus Sungai Long:** [03-9086 0288](tel:+60390860288)\n\nMereka sedia membantu.",
+        budget: () => "Ramai pelajar bertanya hari ini, jadi saya perlu berehat sebentar! 😊 Saya akan kembali esok. Jika soalan anda perlu segera, staf UTAR boleh membantu anda:\n\n📞 **Kampus Kampar:** [05-468 8888](tel:+6054688888)\n\n📞 **Kampus Sungai Long:** [03-9086 0288](tel:+60390860288)\n\nMereka sedia membantu.",
         limit_store: () => "UTARCHAT tidak dapat menerima soalan sekarang. Sila cuba lagi dalam beberapa minit.",
     },
     zh: {
@@ -52,8 +52,8 @@ const REPLIES: Record<Lang, Record<BlockReason, (n: { maxChars: number }) => str
         repeat_recent: () => "你刚才问过这个问题。请等一分钟再试，或换个方式提问。",
         blocked_client: () => "此设备无法使用 UTARCHAT。如需帮助，请直接联系 UTAR 相关部门。",
         rate_minute: () => "你发送消息太快了。请等一分钟后再试。⏳",
-        rate_day: () => "你今天的提问次数已达上限。请明天再来，紧急问题请直接联系 UTAR 相关部门。",
-        budget: () => "UTARCHAT 今天非常繁忙，请明天再来。紧急问题请直接联系 UTAR 相关部门。",
+        rate_day: () => "谢谢你今天和我聊了这么多！😊 你今天的提问次数已达上限，明天我会继续为你服务。如果问题比较急，UTAR 的工作人员可以马上帮你：\n\n📞 **金宝校区：** [05-468 8888](tel:+6054688888)\n\n📞 **双溪龙校区：** [03-9086 0288](tel:+60390860288)\n\n他们会很乐意帮助你。",
+        budget: () => "今天提问的同学太多了，我需要休息一下！😊 明天见。如果问题比较急，UTAR 的工作人员可以马上帮你：\n\n📞 **金宝校区：** [05-468 8888](tel:+6054688888)\n\n📞 **双溪龙校区：** [03-9086 0288](tel:+60390860288)\n\n他们会很乐意帮助你。",
         limit_store: () => "UTARCHAT 现在暂时无法接收问题。请几分钟后再试。",
     },
 };

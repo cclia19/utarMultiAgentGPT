@@ -270,7 +270,10 @@ test("every refusal has a short polite message in EN, BM and 中文", () => {
     for (const lang of ["en", "ms", "zh"]) {
         for (const reason of reasons) {
             const text = refusalText(reason, lang, 1000);
-            assert.ok(text.length > 10 && text.length < 220, `${lang}/${reason}: ${text}`);
+            // Daily limit and busy replies also list both campus phone numbers.
+            const max = reason === "rate_day" || reason === "budget" ? 420 : 220;
+            assert.ok(text.length > 10 && text.length < max, `${lang}/${reason}: ${text}`);
+            if (max > 220) assert.match(text, /05-468 8888[\s\S]*03-9086 0288/, `${lang}/${reason} lists both campuses`);
         }
     }
     assert.match(refusalText("too_long", "en", 1000), /1,000 characters/);

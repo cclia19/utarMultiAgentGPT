@@ -45,3 +45,9 @@ test("Markdown bold, bullets and the links section are not mistaken for problems
     const table = "Bus times:\n\n| Trip | Leaves |\n| --- | --- |\n" + Array(120).fill("| 1 | 7:15 am (D only) |").join("\n");
     assert.deepEqual(codes(table), []);
 });
+
+test("an answer that is only the Official Links block has an empty body", async () => {
+    const { answerBody } = await import("./answerLint.ts");
+    assert.equal(answerBody("### 🔗 Official Links\n- [DEAS](https://deas.utar.edu.my/)"), "");
+    assert.equal(answerBody("Yes.\n\n### 🔗 Official Links\n- [x](https://utar.edu.my)"), "Yes.");
+});

@@ -1,0 +1,924 @@
+{
+  "generatedAt": "2026-12-09T07:46:20.251Z",
+  "note": "Drafted from each unit's official website and its knowledge-base document titles (scripts/build-responsibilities.mjs). Set confirmed: true once the unit has checked its entry.",
+  "units": {
+    "def-kampar": {
+      "handles": [
+        "building maintenance and operation",
+        "emergency repairs and service requests",
+        "urgent and routine service requests",
+        "utility and energy management",
+        "space planning and project management",
+        "waste and recycling",
+        "cyclist facilities",
+        "water dispenser facilities",
+        "contractor and consultant resources"
+      ],
+      "sources": [
+        "https://def.sl.utar.edu.my/",
+        "https://def.sl.utar.edu.my/About-defsl.php",
+        "https://def.sl.utar.edu.my/services.php",
+        "https://def.sl.utar.edu.my/Requesting-Services.php",
+        "https://def.sl.utar.edu.my/Type-of-Service-Requests.php"
+      ],
+      "documentCount": 5,
+      "copiedFrom": "def-sungai-long",
+      "confirmed": true
+    },
+    "dgs-kampar": {
+      "handles": [
+        "campus cleanliness",
+        "energy conservation and saving",
+        "lake and pond maintenance",
+        "landscaping",
+        "mail and distribution",
+        "pest control",
+        "refreshment services",
+        "stationery",
+        "telephone service",
+        "transportation and bus services",
+        "buggy service",
+        "venue allocation and online booking",
+        "waste management",
+        "booking of UTAR bus and vehicle",
+        "booking of teaching rooms",
+        "booking of Dewan Tun Dr. Ling Liong Sik and The Foyer"
+      ],
+      "sources": [
+        "https://dgs.kpr.utar.edu.my/",
+        "https://dgs.kpr.utar.edu.my/About_DGS-KPR.php",
+        "https://dgs.kpr.utar.edu.my/About_us.php",
+        "https://dgs.kpr.utar.edu.my/Services.php",
+        "https://dgs.kpr.utar.edu.my/Bus_Service.php"
+      ],
+      "documentCount": 7,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "general": {
+      "handles": [
+        "UTAR intro and history",
+        "University vision and mission",
+        "University policies and procedures",
+        "Anti-bribery and corruption policy",
+        "Non-discrimination and anti-harassment policy",
+        "Programmes at UTAR",
+        "Scholarship opportunity at UTAR",
+        "Student accommodation",
+        "Student clubs and societies",
+        "Academic calendar",
+        "University facilities",
+        "Staff directory"
+      ],
+      "sources": [
+        "https://www.utar.edu.my/"
+      ],
+      "documentCount": 45,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "vp-student-alumni": {
+      "handles": [
+        "student development programmes",
+        "alumni relations and engagement",
+        "financial aid information and advice",
+        "co-curricular and extra-curricular activities",
+        "student services departments oversight",
+        "student and alumni policies",
+        "holistic student development activities"
+      ],
+      "sources": [
+        "https://sdar.utar.edu.my/",
+        "https://sdar.utar.edu.my/About_SDAR.php",
+        "https://sdar.utar.edu.my/Roles_-and-_Responsibilities.php"
+      ],
+      "documentCount": 6,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "registrar": {
+      "handles": [
+        "laws of the university",
+        "constitution statutes rules and regulations",
+        "private higher educational institutions act 1955",
+        "legal matters and contracts",
+        "utar council and senate",
+        "admission into the university",
+        "student code of conduct",
+        "student appeals",
+        "prohibition of plagiarism",
+        "course registration and withdrawal",
+        "examination regulations",
+        "student attendance"
+      ],
+      "sources": [
+        "https://rgo.utar.edu.my/",
+        "https://rgo.utar.edu.my/about-rgo.php"
+      ],
+      "documentCount": 31,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dfn": {
+      "handles": [
+        "payment of fees",
+        "financial matters and advice",
+        "university financial obligations",
+        "financial strategy and development",
+        "financial control and accountability",
+        "management information and decision making",
+        "statutory and regulatory compliance"
+      ],
+      "sources": [
+        "https://dfn.utar.edu.my/",
+        "https://dfn.utar.edu.my/About-dfn.php",
+        "https://dfn.utar.edu.my/DFN.php"
+      ],
+      "documentCount": 1,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "deas": {
+      "handles": [
+        "examination results",
+        "examination timetables",
+        "academic transcripts and scrolls",
+        "supplementary examinations",
+        "degree classification and honours list",
+        "UTAR blockchain certificate",
+        "MUET",
+        "student examination discipline and appeals",
+        "application for special venue",
+        "application for statement of results",
+        "application for certified copy of certificate",
+        "application for special consideration of assessment",
+        "application for extension of study"
+      ],
+      "sources": [
+        "https://deas.utar.edu.my/",
+        "https://deas.utar.edu.my/About_deas.php",
+        "https://deas.utar.edu.my/deasfunctions.php",
+        "https://deas.utar.edu.my/Service-Charter.php"
+      ],
+      "documentCount": 31,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dace": {
+      "handles": [
+        "admission application",
+        "credit transfer and course exemptions",
+        "programme transfer",
+        "campus transfer",
+        "leave of absence",
+        "withdrawal from study",
+        "reinstatement of study",
+        "entry requirements and qualifications",
+        "intake and academic calendar",
+        "acceptance and registration"
+      ],
+      "sources": [
+        "https://admission.utar.edu.my/",
+        "https://admission.utar.edu.my/About_DACE.php",
+        "https://admission.utar.edu.my/FAQs.php"
+      ],
+      "documentCount": 27,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dpp": {
+      "handles": [
+        "programme promotion and information",
+        "integrated marketing and advertising campaigns",
+        "Open Days",
+        "Course Previews",
+        "Guided Campus Tours",
+        "international student recruitment",
+        "International Student Referral Scheme (ISRS)",
+        "application as UTAR student",
+        "UTARambassador Leadership Programme"
+      ],
+      "sources": [
+        "https://dpp.utar.edu.my/",
+        "https://dpp.utar.edu.my/overview.php",
+        "https://dpp.utar.edu.my/dpp-responsibilities.php",
+        "https://dpp.utar.edu.my/dpp-service-charter.php"
+      ],
+      "documentCount": 1,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "library": {
+      "handles": [
+        "library opening hours",
+        "loan services and book borrowing",
+        "renewing and returning library books",
+        "library membership and privileges",
+        "printing and photocopying services",
+        "library resource recommendations",
+        "online databases and e-resources",
+        "library online booking system",
+        "document delivery service",
+        "library rules and regulations",
+        "institutional repository",
+        "gift to library"
+      ],
+      "sources": [
+        "https://library.utar.edu.my/",
+        "https://library.utar.edu.my/Membership.php",
+        "https://library.utar.edu.my/LoanServices.php",
+        "https://library.utar.edu.my/Lib-PrintingServices.php",
+        "https://library.utar.edu.my/FAQs.php"
+      ],
+      "documentCount": 16,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "staff-expertise": {
+      "handles": [
+        "Staff research expertise",
+        "Staff directory",
+        "Faculty research areas",
+        "Research centre expertise",
+        "Academic staff profiles"
+      ],
+      "sources": [
+        "https://www2.utar.edu.my/staffListSearchV2.jsp"
+      ],
+      "documentCount": 52,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "oia": {
+      "handles": [
+        "student mobility programme",
+        "inbound student mobility",
+        "outbound student mobility",
+        "staff exchange and visiting scholars",
+        "academic staff exchange programme",
+        "international partnerships and networking",
+        "research attachment and joint research",
+        "study tour and study visit",
+        "international conference and industry forum"
+      ],
+      "sources": [
+        "https://oia.utar.edu.my/",
+        "https://oia.utar.edu.my/about_oia.php",
+        "https://oia.utar.edu.my/Procedures.php"
+      ],
+      "documentCount": 1,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "diss": {
+      "handles": [
+        "New Student Pass",
+        "Renewal of Student Pass",
+        "Cancellation of Student Pass",
+        "Transfer of Endorsement",
+        "Student Pass Application Checklist",
+        "Procedure for International Student Arrival",
+        "Airport Pickup Services",
+        "Accommodation Arrangement",
+        "Living costs and health insurance advice",
+        "International student academic performance monitoring",
+        "Student orientation and briefing"
+      ],
+      "sources": [
+        "https://diss.utar.edu.my/",
+        "https://diss.utar.edu.my/About-DISS.php",
+        "https://diss.utar.edu.my/Our_Services.php",
+        "https://diss.utar.edu.my/Procedure_International_Student_Arrival.php",
+        "https://diss.utar.edu.my/Guidelines.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "scholarships": {
+      "handles": [
+        "Internal Foundation Scholarship",
+        "Internal Undergraduate Scholarship",
+        "Internal Study Loan",
+        "External Scholarship",
+        "External Loan",
+        "PTPTN Loan",
+        "MARA Loan",
+        "EPF Withdrawal",
+        "Postgraduate Scholarship and Loan",
+        "International Student Financial Aid"
+      ],
+      "sources": [
+        "https://dsfa.utar.edu.my/",
+        "https://dsfa.utar.edu.my/about.php",
+        "https://dsfa.utar.edu.my/Scholarship-Opportunity-%40-UTAR.php",
+        "https://dsfa.utar.edu.my/FAQ.php"
+      ],
+      "documentCount": 2,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dsa-kampar": {
+      "handles": [
+        "student counselling and support",
+        "clubs and societies",
+        "sports and recreation",
+        "accommodation listing",
+        "transportation services",
+        "bus schedule and notice",
+        "student representative council",
+        "orientation programmes",
+        "gpa insurance",
+        "disability support services",
+        "booth rental",
+        "student awards",
+        "student development"
+      ],
+      "sources": [
+        "https://dsa.kpr.utar.edu.my/",
+        "https://dsa.kpr.utar.edu.my/about-us.php",
+        "https://dsa.kpr.utar.edu.my/DSA-Units.php",
+        "https://dsa.kpr.utar.edu.my/Clubs-and-Societies-Unit.php",
+        "https://dsa.kpr.utar.edu.my/Sports--and--Recreation-Unit.php"
+      ],
+      "documentCount": 54,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dsa-sungai-long": {
+      "handles": [
+        "counseling service",
+        "clubs and societies",
+        "sports and recreation",
+        "student accommodation",
+        "bus services",
+        "UTAR vehicle sticker",
+        "locker and equipment rental",
+        "booth rental",
+        "student activities proposal and budget",
+        "Student Representative Council"
+      ],
+      "sources": [
+        "https://dsa.sl.utar.edu.my/",
+        "https://dsa.sl.utar.edu.my/About_Us.php",
+        "https://dsa.sl.utar.edu.my/DSA_Unit.php",
+        "https://dsa.sl.utar.edu.my/Clubs_-and-_Societies_Unit.php",
+        "https://dsa.sl.utar.edu.my/Sports_-and-_Recreational_Unit.php"
+      ],
+      "documentCount": 58,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dssc": {
+      "handles": [
+        "UTAR Soft Skills Development Certificate USSDC",
+        "UTAR CARE community and voluntary engagement",
+        "UTAR LEAD leadership development programme",
+        "UTAR Talent programme",
+        "training programmes and workshops",
+        "Speakers' Corner",
+        "community projects including New Village and Perkampungan Orang Asli",
+        "student mobility programmes inbound and outbound",
+        "co-curricular unit coordination",
+        "volunteer opportunities and registration"
+      ],
+      "sources": [
+        "https://softskill.utar.edu.my/",
+        "https://softskill.utar.edu.my/About_Us.php",
+        "https://softskill.utar.edu.my/Volunteer-Opportunities.php",
+        "https://softskill.utar.edu.my/Volunteer_Opportunities_1.php",
+        "https://softskill.utar.edu.my/New-Village.php"
+      ],
+      "documentCount": 4,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "def-sungai-long": {
+      "handles": [
+        "building maintenance and operation",
+        "emergency repairs and service requests",
+        "urgent and routine service requests",
+        "utility and energy management",
+        "space planning and project management",
+        "waste and recycling",
+        "cyclist facilities",
+        "water dispenser facilities",
+        "contractor and consultant resources"
+      ],
+      "sources": [
+        "https://def.sl.utar.edu.my/",
+        "https://def.sl.utar.edu.my/About-defsl.php",
+        "https://def.sl.utar.edu.my/services.php",
+        "https://def.sl.utar.edu.my/Requesting-Services.php",
+        "https://def.sl.utar.edu.my/Type-of-Service-Requests.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dss-kampar": {
+      "handles": [
+        "access control",
+        "parking and traffic enforcement",
+        "student dress code enforcement",
+        "lost and found management",
+        "key management",
+        "safety response",
+        "occupational safety and health",
+        "unclaimed found items",
+        "online application forms",
+        "facilities for persons with disabilities"
+      ],
+      "sources": [
+        "https://dss.kpr.utar.edu.my/",
+        "https://dss.kpr.utar.edu.my/About-darp.php"
+      ],
+      "documentCount": 20,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dss-sungai-long": {
+      "handles": [
+        "emergency hotline",
+        "office location",
+        "lost and found",
+        "access policy and procedures",
+        "student card access",
+        "temporary pass",
+        "visitor record and pass",
+        "work pass",
+        "contractor pass",
+        "service request",
+        "group visit",
+        "vehicle sticker application",
+        "parking and traffic regulations"
+      ],
+      "sources": [
+        "https://dss.sl.utar.edu.my/"
+      ],
+      "documentCount": 22,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dgs-sungai-long": {
+      "handles": [
+        "bus services and shuttle schedule",
+        "venue and classroom booking",
+        "UTAR vehicle booking",
+        "campus cleanliness and housekeeping",
+        "campus landscaping",
+        "mail and distribution services",
+        "pest control",
+        "refreshment for official functions",
+        "telephone services and directional assistance",
+        "stationery ordering service",
+        "waste management and recycling",
+        "collection of recyclable items"
+      ],
+      "sources": [
+        "https://dgs.sl.utar.edu.my/",
+        "https://dgs.sl.utar.edu.my/About-dgs.php",
+        "https://dgs.sl.utar.edu.my/eServices.php",
+        "https://dgs.sl.utar.edu.my/Bus-Services.php"
+      ],
+      "documentCount": 4,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dhr": {
+      "handles": [
+        "Staff Remuneration",
+        "Staff Benefits",
+        "Recruitment of Staff",
+        "Performance Management",
+        "Staff Training & Development",
+        "Team Building Activities",
+        "Teaching Permit",
+        "Employment Pass for Expatriate Staff",
+        "Industrial Relations / Employment Relations",
+        "Dignity at Workplace"
+      ],
+      "sources": [
+        "https://hr.utar.edu.my/",
+        "https://hr.utar.edu.my/About-dhr.php",
+        "https://hr.utar.edu.my/UTAR_Staff_Long_Service_and_Excellence_Awards_Ceremony_2023.php",
+        "https://hr.utar.edu.my/UTAR_Staff_Long_Service_and_Excellence_Awards_Ceremony_2022.php",
+        "https://hr.utar.edu.my/UTAR-Staff-Long-Service-and-Excellence-Awards-Ceremony-2021.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dssm": {
+      "handles": [
+        "Rankings and Ratings",
+        "Strategic Management",
+        "Risk Management",
+        "Sustainability",
+        "Data Analytics",
+        "Business Continuity Management",
+        "Strategic Planning 2023-2032"
+      ],
+      "sources": [
+        "https://dssm.utar.edu.my/",
+        "https://dssm.utar.edu.my/about_dspm.php",
+        "https://dssm.utar.edu.my/index.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "itisc": {
+      "handles": [
+        "IT infrastructure development",
+        "technical support",
+        "infrastructure support",
+        "administration support",
+        "IT services for students",
+        "SharePoint usage policy",
+        "OneDrive usage policy",
+        "campus internet use for students",
+        "Microsoft Office 365 user guide"
+      ],
+      "sources": [
+        "https://itisc.utar.edu.my/",
+        "https://itisc.utar.edu.my/About-ITISC.php",
+        "https://itisc.utar.edu.my/ITISC-Services.php",
+        "https://itisc.utar.edu.my/IT_Services_for_Students.php"
+      ],
+      "documentCount": 9,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fmhs": {
+      "handles": [
+        "Bachelor of Medicine and Bachelor of Surgery and other MKFMHS programmes",
+        "Year 1 MBBS Handbook",
+        "Student Handbook for Nursing",
+        "Student Confirmation Letter application",
+        "Online Venue Booking Procedure"
+      ],
+      "sources": [
+        "https://fmhs.utar.edu.my/",
+        "https://fmhs.utar.edu.my/Homepage-About-MKFMHS.php"
+      ],
+      "documentCount": 12,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "lkcfes": {
+      "handles": [
+        "Bachelor of Engineering and Science programmes",
+        "Undergraduate and postgraduate programmes",
+        "Industry training and internship",
+        "Final year project",
+        "Outcome-based education",
+        "Job opportunities and career postings",
+        "Campus and facilities",
+        "Faculty achievements and news",
+        "Staff directory and information",
+        "Postgraduate colloquium"
+      ],
+      "sources": [
+        "https://lkcfes.utar.edu.my/",
+        "https://lkcfes.utar.edu.my/about-us/",
+        "https://lkcfes.utar.edu.my/about-us/tan-sri-dato-lee-kong-chian/",
+        "https://lkcfes.utar.edu.my/28301-2/"
+      ],
+      "documentCount": 48,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fegt": {
+      "handles": [
+        "Bachelor of Chemical Engineering and other FEGT programmes",
+        "Industrial Training",
+        "Final Year Project",
+        "Application for Student Confirmation Letter",
+        "FEGT Laboratories and Workshops",
+        "Quotation for Lab Instrument and Test Service Charge",
+        "Collection of Student ID Card"
+      ],
+      "sources": [
+        "https://fegt.utar.edu.my/",
+        "https://fegt.utar.edu.my/About-us.php"
+      ],
+      "documentCount": 20,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fict": {
+      "handles": [
+        "Bachelor of Computer Science and other FICT programmes",
+        "Undergraduate and postgraduate programmes",
+        "Industrial training",
+        "Final year project",
+        "Lab facilities",
+        "Faculty events and announcements"
+      ],
+      "sources": [
+        "https://fict.utar.edu.my/",
+        "https://fict.utar.edu.my/about_fict.php",
+        "https://fict.utar.edu.my/Jobs---Industrial-Training-Opportunity.php"
+      ],
+      "documentCount": 15,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fsc": {
+      "handles": [
+        "Agricultural Science and other Faculty of Science programmes",
+        "course registration",
+        "timetable and student bills",
+        "deferment and leave",
+        "financial aid and scholarships",
+        "examination procedures",
+        "industrial training and internship",
+        "laboratory facilities and equipment services",
+        "laboratory waste management and safety"
+      ],
+      "sources": [
+        "https://fsc.utar.edu.my/",
+        "https://fsc.utar.edu.my/Frequently-Asked-Questions_FAQ.php",
+        "https://fsc.utar.edu.my/lab-equipment-and-services.php",
+        "https://fsc.utar.edu.my/Research_Services.php",
+        "https://fsc.utar.edu.my/Undergraduate-Research-Scheme-URS-Opportunities.php"
+      ],
+      "documentCount": 22,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fam": {
+      "handles": [
+        "Bachelor of Accounting and other FAM programmes",
+        "industrial training",
+        "final year project",
+        "club and society",
+        "faculty general office",
+        "research centres and publications"
+      ],
+      "sources": [
+        "https://fam.utar.edu.my/"
+      ],
+      "documentCount": 16,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fbf": {
+      "handles": [
+        "Bachelor of Commerce Accounting and other THP FBF programmes",
+        "industrial training and internship placement",
+        "faculty timetable and course offerings",
+        "programme structure and minimum entry requirements",
+        "faculty research centres and publications",
+        "student mobility programme and community projects",
+        "programme transfer procedure",
+        "barring policy guidelines"
+      ],
+      "sources": [
+        "https://fbf.utar.edu.my/",
+        "https://fbf.utar.edu.my/About_FBF.php",
+        "https://fbf.utar.edu.my/Community-Projects.php"
+      ],
+      "documentCount": 37,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fass": {
+      "handles": [
+        "Bachelor of Arts (Honours) English Language and other FAS programmes",
+        "Bachelor of Communication (Honours) Advertising",
+        "Bachelor of Communication (Honours) Journalism",
+        "Bachelor of Communication (Honours) Public Relations",
+        "Bachelor of Social Science (Honours) Guidance and Counselling",
+        "Bachelor of Social Science (Honours) Psychology",
+        "Industrial training",
+        "Community Counselling Service",
+        "Postgraduate programmes"
+      ],
+      "sources": [
+        "https://fas.utar.edu.my/",
+        "https://fas.utar.edu.my/About.php",
+        "https://fas.utar.edu.my/Guidelines-and-Procedures.php",
+        "https://fas.utar.edu.my/UCCC.php"
+      ],
+      "documentCount": 17,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fci": {
+      "handles": [
+        "Bachelor of Arts (Hons) Graphic Design and Multimedia and other FCI programmes",
+        "Industrial training",
+        "Academic matters",
+        "Lecturer contact details",
+        "Leave application",
+        "Credit hour registration limits",
+        "Class schedule change procedure",
+        "Replacement class venue booking"
+      ],
+      "sources": [
+        "https://fci.utar.edu.my/",
+        "https://fci.utar.edu.my/About-FCI.php",
+        "https://fci.utar.edu.my/FAQs.php"
+      ],
+      "documentCount": 19,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fcs": {
+      "handles": [
+        "Bachelor of Arts Honours Applied Chinese Language and Chinese Studies programmes",
+        "Staff Directory",
+        "Student Affairs",
+        "Industrial Training",
+        "Documents for Download",
+        "Certification Letter",
+        "Leave of Absence",
+        "Withdraw from University",
+        "Change Student Information",
+        "Student Assistance Fund",
+        "Office Contacts"
+      ],
+      "sources": [
+        "https://fcs.utar.edu.my/"
+      ],
+      "documentCount": 19,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "fed": {
+      "handles": [
+        "Bachelor of Early Childhood Education and other Faculty of Education programmes",
+        "Master in Educational Technology and other Faculty of Education programmes",
+        "Doctor of Philosophy (Education) and other Faculty of Education programmes",
+        "Teaching Practice",
+        "Department of English Education",
+        "Department of Early Childhood Education",
+        "Department of Curriculum and Instructional Technology",
+        "Research",
+        "Facilities",
+        "Life Education"
+      ],
+      "sources": [
+        "https://fed.utar.edu.my/",
+        "https://fed.utar.edu.my/About_FEd.php",
+        "https://fed.utar.edu.my/Contact--and--FAQs.php"
+      ],
+      "documentCount": 4,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "ipsr": {
+      "handles": [
+        "postgraduate programmes promotion and admission",
+        "research grants and funding management",
+        "research publications verification and scheme",
+        "postgraduate course registration and withdrawal",
+        "proposal defence and work completion seminar",
+        "thesis and dissertation examination",
+        "master to phd candidature conversion",
+        "postgraduate candidature extension and termination",
+        "research ethics and niche areas"
+      ],
+      "sources": [
+        "https://ipsr.utar.edu.my/",
+        "https://ipsr.utar.edu.my/About_Us.php",
+        "http://ipsr.utar.edu.my/About_Us.php"
+      ],
+      "documentCount": 104,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "cfs-kampar": {
+      "handles": [
+        "Foundation in Science and Foundation in Arts programmes",
+        "Add/drop courses",
+        "Appeal against termination",
+        "Appeal for review of examination results",
+        "Change foundation programme or change stream of study",
+        "Programme transfer for bachelor degree",
+        "Student leave application",
+        "Leave of absence and deferment of study",
+        "Withdrawal of course",
+        "Change personal information and address",
+        "Application of certification letter",
+        "Student bill payment"
+      ],
+      "sources": [
+        "https://cfs.kpr.utar.edu.my/",
+        "https://cfs.kpr.utar.edu.my/Home2.php",
+        "https://cfs.kpr.utar.edu.my/Student_Services_-and-_Facilities.php",
+        "https://cfs.kpr.utar.edu.my/Community_Service.php",
+        "https://cfs.kpr.utar.edu.my/index.php"
+      ],
+      "documentCount": 18,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "cfs-sungai-long": {
+      "handles": [
+        "Foundation in Arts and Foundation in Science programmes",
+        "financial aid",
+        "how to apply",
+        "UTAR degree programmes entry qualifications and English language requirements",
+        "science laboratories",
+        "library",
+        "student wellness",
+        "foundation academic calendar and exam dates"
+      ],
+      "sources": [
+        "https://cfs.sl.utar.edu.my/",
+        "https://cfs.sl.utar.edu.my/Copied_Home.php",
+        "https://cfs.sl.utar.edu.my/About-us.php",
+        "https://cfs.sl.utar.edu.my/Services.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "iie": {
+      "handles": [
+        "global engagement",
+        "international recruitment",
+        "academic collaboration",
+        "student development",
+        "English language programmes",
+        "international education collaboration",
+        "international student support",
+        "lifelong learning programmes",
+        "professional development opportunities"
+      ],
+      "sources": [
+        "https://iie.utar.edu.my/",
+        "https://iie.utar.edu.my/About-IIE.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "confucius": {
+      "handles": [
+        "Chinese classes and courses",
+        "Culture classes and courses",
+        "Cultural exchange events",
+        "Scholarships",
+        "Publications and introduction",
+        "Talent cultivation and application regulations",
+        "Teaching points overview",
+        "Upcoming events and event reports",
+        "Staff directory"
+      ],
+      "sources": [
+        "https://ci.utar.edu.my/",
+        "https://ci.utar.edu.my/About_Us_%E5%85%B3%E4%BA%8E%E6%88%91%E4%BB%AC.php"
+      ],
+      "documentCount": 0,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "darp": {
+      "handles": [
+        "career placement and employment",
+        "industrial training",
+        "career talks and workshops",
+        "career day and virtual career fair",
+        "postgraduate studies and financial assistance",
+        "alumni relation activities and networking",
+        "alumni privileges and library membership",
+        "UTAR survey tracer study and employer survey",
+        "UTAR alumni association and community",
+        "alumni scholarship and referral scheme"
+      ],
+      "sources": [
+        "https://alumni.utar.edu.my/",
+        "https://alumni.utar.edu.my/About-DARP.php",
+        "https://alumni.utar.edu.my/Alumni-Community.php",
+        "https://alumni.utar.edu.my/Centre-for-Corporate-and-Community-Development-Programme.php",
+        "https://alumni.utar.edu.my/FAQ%20folder/Career%20Talk.png"
+      ],
+      "documentCount": 4,
+      "needsInput": false,
+      "confirmed": false
+    },
+    "dice": {
+      "handles": [
+        "research innovation support",
+        "commercialisation of intellectual property",
+        "consultancy coordination",
+        "entrepreneurship process and activities",
+        "staff and student start ups",
+        "UTAR Unovate Centre admission",
+        "UTARYESS application",
+        "student software application"
+      ],
+      "sources": [
+        "https://dice.utar.edu.my/",
+        "https://dice.utar.edu.my/About-us.php"
+      ],
+      "documentCount": 5,
+      "needsInput": false,
+      "confirmed": false
+    }
+  }
+}

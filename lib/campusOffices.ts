@@ -16,8 +16,10 @@ const CAMPUS_SUFFIX = /-(kampar|sungai-long)$/;
 const FAMILY_KEYWORDS: [string, RegExp][] = [
     ["cfs", /\bfoundation\b/i],
     ["dsa", /\b(dsa|counsel+ing|counsel+or|societ(y|ies)|clubs?|src|student (representative )?council|regulation xiii|hostel|accommodation|co-?curricular|student affairs|student activit(y|ies))\b/i],
-    ["dgs", /\b(dgs|car sticker|vehicle sticker|parking|bus|buses|shuttle|monthly pass|transport)\b/i],
-    ["def", /\b(air[\s-]?cond(itioner|itioning)?|aircon|repair|broken|maintenance|leak(ing)?|lights?|facilit(y|ies)|hall|venue|room booking|book (a )?(room|hall|venue))\b/i],
+    // Booking a venue, hall, room or UTAR vehicle is DGS (Department of General
+    // Services), not DEF: DGS runs venue allocation and the vehicle fleet.
+    ["dgs", /\b(dgs|car sticker|vehicle sticker|parking|bus|buses|shuttle|monthly pass|transport|venues?|halls?|dewan|foyer|lecture (theatre|theater|hall)s?|teaching rooms?|room (booking|availability)|book(ing)? (a |the )?(room|hall|venue|space)|event (space|venue)|vehicles?|van|vans|box ?van|avanza|lorry)\b/i],
+    ["def", /\b(air[\s-]?cond(itioner|itioning)?|aircon|repair|broken|maintenance|leak(ing)?|lights?|facilit(y|ies))\b/i],
     ["dss", /\b(dss|security|guard|lost and found|lost item|stolen|theft|safety)\b/i],
 ];
 

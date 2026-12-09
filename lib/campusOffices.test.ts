@@ -61,3 +61,11 @@ test("campus family of an office id", () => {
     assert.equal(campusFamily("def-sungai-long"), "def");
     assert.equal(campusFamily("dace"), null);
 });
+
+test("venue, hall and vehicle bookings belong to DGS, repairs to DEF", () => {
+    const ask = (message: string) => bothCampusOffices({ agentId: "general", needsClarification: true, clarificationQuestion: "Which campus?", message });
+    assert.deepEqual(ask("How to get the venue availability for me to organize events"), ["dgs-kampar", "dgs-sungai-long"]);
+    assert.deepEqual(ask("how do I book a hall"), ["dgs-kampar", "dgs-sungai-long"]);
+    assert.deepEqual(ask("how to book the box van"), ["dgs-kampar", "dgs-sungai-long"]);
+    assert.deepEqual(ask("the aircon in my classroom is broken"), ["def-kampar", "def-sungai-long"]);
+});

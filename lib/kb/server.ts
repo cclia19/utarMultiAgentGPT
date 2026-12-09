@@ -7,25 +7,61 @@ import { ORG_UNITS } from "@/lib/orgUnits";
 import path from "node:path";
 import { GeminiPublisher, RecordingPublisher } from "./publisher.ts";
 import { FileVersionStore, PostgresVersionStore } from "./versionStore.ts";
+import { FileAccountStore, KB_COOKIE, PostgresAccountStore, readSession, type KbUser } from "./accounts.ts";
 
 /**
  * Shared setup for the /admin/upload API routes: the dashboard login, the
  * Postgres version store and the Gemini publisher. Must not import anything
  * that loads the `undici` package (see lib/kb/fetchHtml.ts).
  */
-export function kbGuard(req: NextRequest) {
-    if (!isDashboardAuthed(req)) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+function accountStore() {
+    const sql = getSql();
+    if (sql) return new PostgresAccountStore(sql);
+    if (process.env.NODE_ENV !== "production") return new FileAccountStore(path.resolve(process.cwd(), "../kb-admin-local-accounts.json"));
+    return null;
+}
+
+/** The signed-in user: the admin (dashboard password) or a department account. */
+export async function currentUser(req: NextRequest): Promise<KbUser | null> {
+    if (isDashboardAuthed(req)) return { username: "admin", admin: true, unitIds: [] };
+    const username = readSession(req.cookies.get(KB_COOKIE)?.value);
+    if (!username) return null;
+    const account = await accountStore()?.get(username);
+    if (!account || account.disabled) return null;
+    return { username, admin: false, unitIds: account.unitIds };
+}
+
+/** May this user change the unit's documents? */
+export function canEditUnit(user: KbUser, unitId: string): boolean {
+    return user.admin || user.unitIds.includes(unitId);
+}
+
+/**
+ * Shared setup for the /admin/upload API routes: the signed-in user, the
+ * Postgres version store and the Gemini publisher. Must not import anything
+ * that loads the `undici` package (see lib/kb/fetchHtml.ts).
+ * `adminOnly` refuses department accounts.
+ */
+export async function kbGuard(req: NextRequest, opts: { adminOnly?: boolean } = {}) {
+    const user = await currentUser(req);
+    if (!user) return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    if (opts.adminOnly && !user.admin) return { error: NextResponse.json({ error: "Only the UTARCHAT admin can do this." }, { status: 403 }) };
+    const forbidden = (unitId: string) =>
+        canEditUnit(user, unitId) ? null : NextResponse.json({ error: "Your account can only see and change your own department's documents." }, { status: 403 });
+    const accounts = accountStore();
     const sql = getSql();
     if (!sql) {
         // `next dev` without a database: local test mode. Versions go to a JSON
         // file and uploads are only recorded, so the live stores are untouched.
         if (process.env.NODE_ENV !== "production") {
-            return { localMode: true, deps: { store: new FileVersionStore(path.resolve(process.cwd(), "../kb-admin-local-state.json")), publisher: new RecordingPublisher() } };
+            return { user, forbidden, accounts: accounts!, localMode: true, deps: { store: new FileVersionStore(path.resolve(process.cwd(), "../kb-admin-local-state.json")), publisher: new RecordingPublisher() } };
         }
         return { error: NextResponse.json({ error: "DATABASE_URL is not set: versions cannot be stored." }, { status: 503 }) };
     }
-    return { localMode: false, deps: { store: new PostgresVersionStore(sql), publisher: new GeminiPublisher(ai) } };
+    return { user, forbidden, accounts: accounts!, localMode: false, deps: { store: new PostgresVersionStore(sql), publisher: new GeminiPublisher(ai) } };
 }
+
+export { accountStore };
 
 /** Departments that answer questions and have a knowledge store. */
 export function kbUnits() {

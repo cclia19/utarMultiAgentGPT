@@ -34,7 +34,7 @@ const notSetUp = () =>
     NextResponse.json({ error: "The Sync now button is not set up yet: add GITHUB_SYNC_TOKEN in Vercel (see docs/knowledge-base.md)." }, { status: 501 });
 
 export async function GET(req: NextRequest) {
-    const guard = kbGuard(req);
+    const guard = await kbGuard(req, { adminOnly: true });
     if (guard.error) return guard.error;
     if (!process.env.GITHUB_SYNC_TOKEN) return notSetUp();
     const res = await github("/runs?per_page=1");
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-    const guard = kbGuard(req);
+    const guard = await kbGuard(req, { adminOnly: true });
     if (guard.error) return guard.error;
     if (!process.env.GITHUB_SYNC_TOKEN) return notSetUp();
     const res = await github("/dispatches", { method: "POST", body: JSON.stringify({ ref: "main", inputs: { apply: true } }) });
