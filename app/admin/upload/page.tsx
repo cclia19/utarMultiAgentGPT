@@ -1,45 +1,64 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BookOpen, CheckCircle2, History, KeyRound, Loader2, Lock, LogOut, Play, RefreshCw, RotateCcw, Trash2, UploadCloud, Users } from "lucide-react";
-import { convertUpload } from "@/lib/kb/convert";
-import { unreadableReason } from "@/lib/kb/readability";
-import { AUDIENCES, CAMPUSES, DOC_TYPES, detailsProblem } from "@/lib/kb/uploadDetails";
-import UploadGuide from "./Guide";
+import {
+    AlertTriangle,
+    BookOpen,
+    CheckCircle2,
+    ChevronRight,
+    Clock,
+    ExternalLink,
+    FileText,
+    Globe,
+    History,
+    KeyRound,
+    Loader2,
+    LogOut,
+    Play,
+    Plus,
+    RefreshCw,
+    RotateCcw,
+    Trash2,
+    Upload,
+    Users,
+    X,
+} from "lucide-react";
+import UploadWizard, { type WizardTarget } from "./UploadWizard";
 import { AccountsPanel, ChangePassword } from "./Accounts";
 
 /**
- * Knowledge-base admin: per-department documents with versions, staff
- * uploads (PDF / Word / Markdown / text / HTML), rollback and sync reports.
- * Each department signs in with its own account (lib/kb/accounts.ts) and sees
- * only its own documents; "admin" (the dashboard password) sees everything.
+ * Knowledge-base uploader (/upload → here). Each department signs in with
+ * its own account (lib/kb/accounts.ts) and sees only its own documents;
+ * "admin" (the dashboard password) sees every department, the sync and the
+ * department accounts. Uploading is a guided 3-step wizard (UploadWizard).
  */
 
 type User = { username: string; admin: boolean; unitIds: string[] };
 type Unit = { id: string; name: string; shortLabel: string; storeName: string; documents: number };
 type Doc = { key: string; unitId: string; title: string; origin: "web" | "portal" | "manual"; sourceUrl?: string; liveVersion: number; updatedAt: string };
 type Legacy = { name: string; displayName: string; createTime?: string; sizeBytes?: string };
-type Version = { version: number; chars: number; title: string; author: string; note?: string; createdAt: string; geminiDocument?: string };
+type Version = { version: number; chars: number; title: string; author: string; note?: string; createdAt: string };
 type RunItem = { key: string; title: string; unitId: string; outcome: string; detail?: string; version?: number };
 type Run = { id: number; kind: string; startedAt: string; finishedAt?: string; items: RunItem[] };
 
-const ORIGIN_LABEL: Record<Doc["origin"], string> = { web: "Web", portal: "Portal", manual: "Upload" };
-const ORIGIN_STYLE: Record<Doc["origin"], string> = {
-    web: "bg-blue-50 text-blue-700 border-blue-100",
-    portal: "bg-violet-50 text-violet-700 border-violet-100",
-    manual: "bg-emerald-50 text-emerald-700 border-emerald-100",
+const GUIDE_URL = "/admin/upload/guide";
+const ORIGIN: Record<Doc["origin"], { label: string; icon: any; style: string; hint: string }> = {
+    manual: { label: "Uploaded", icon: Upload, style: "bg-emerald-50 text-emerald-700 border-emerald-200", hint: "Uploaded by your department" },
+    web: { label: "From website", icon: Globe, style: "bg-blue-50 text-blue-700 border-blue-200", hint: "Copied from a UTAR web page every month automatically" },
+    portal: { label: "From portal", icon: Globe, style: "bg-violet-50 text-violet-700 border-violet-200", hint: "Copied from the UTAR portal automatically" },
 };
-const OUTCOME_STYLE: Record<string, string> = {
-    published: "text-emerald-700",
-    unchanged: "text-zinc-500",
-    held: "text-amber-700",
-    failed: "text-red-700",
-    note: "text-zinc-500",
-    retired: "text-zinc-500",
+const OUTCOME: Record<string, { label: string; style: string }> = {
+    published: { label: "Published", style: "text-emerald-700" },
+    unchanged: { label: "No change", style: "text-zinc-500" },
+    held: { label: "Held for checking", style: "text-amber-700" },
+    failed: { label: "Failed", style: "text-red-700" },
+    retired: { label: "Removed", style: "text-zinc-500" },
+    note: { label: "Note", style: "text-zinc-500" },
 };
 
-const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "–");
-const fmtSize = (n: number) => (n > 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : n > 1000 ? `${Math.round(n / 1000)} kB` : `${n} B`);
+const fmtDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–");
+const fmtDateTime = (iso?: string) => (iso ? new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "–");
+const cleanName = (s: string) => s.replace(/\.(pdf|docx?|txt|md)$/i, "").replace(/[_-]+/g, " ").trim();
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
     const res = await fetch(url, { cache: "no-store", ...init });
@@ -47,6 +66,28 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
     if (!res.ok) throw Object.assign(new Error(data?.error || `HTTP ${res.status}`), { status: res.status, data });
     return data as T;
 }
+
+/** The name kept in the history for removals and rollbacks. */
+function askName(): string | null {
+    let name = "";
+    try {
+        name = localStorage.getItem("kb-admin-author") ?? "";
+    } catch {
+        // ignore
+    }
+    if (!name) {
+        name = (prompt("Your name (kept in the document's history):") ?? "").trim();
+        if (!name) return null;
+        try {
+            localStorage.setItem("kb-admin-author", name);
+        } catch {
+            // ignore
+        }
+    }
+    return name;
+}
+
+// ---------------------------------------------------------------- sign-in
 
 function Login({ onDone }: { onDone: () => void }) {
     const [username, setUsername] = useState("");
@@ -67,78 +108,81 @@ function Login({ onDone }: { onDone: () => void }) {
         }
     };
     return (
-        <form onSubmit={submit} className="mx-auto mt-24 max-w-sm space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-            <div className="flex items-center gap-2 text-lg font-semibold text-zinc-900">
-                <Lock className="h-5 w-5" /> UTARCHAT knowledge base
+        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-blue-50 via-white to-indigo-50 px-4 py-10">
+            <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-xl md:grid-cols-2">
+                <div className="flex flex-col justify-between bg-gradient-to-br from-blue-700 to-indigo-600 p-8 text-white">
+                    <div>
+                        <div className="text-sm font-medium text-blue-100">UTARCHAT</div>
+                        <h1 className="mt-1 text-2xl font-bold">Department document uploader</h1>
+                        <p className="mt-3 text-sm text-blue-100">Upload and update the official documents UTARCHAT uses to answer students and staff about your department.</p>
+                    </div>
+                    <div className="mt-8 space-y-3 text-sm">
+                        {[
+                            ["📄", "Upload the original Word or PDF"],
+                            ["✂️", "One topic per document"],
+                            ["👥", "Say who it is for and which campus"],
+                        ].map(([e, t]) => (
+                            <div key={t} className="flex items-center gap-3 rounded-xl bg-white/15 px-3 py-2">
+                                <span className="text-xl">{e}</span>
+                                {t}
+                            </div>
+                        ))}
+                        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 pt-1 text-sm font-semibold text-white underline underline-offset-4">
+                            <BookOpen className="h-4 w-4" /> Read the 5-minute upload guide
+                        </a>
+                    </div>
+                </div>
+                <form onSubmit={submit} className="space-y-4 p-8">
+                    <h2 className="text-xl font-bold text-zinc-900">Sign in</h2>
+                    <label className="block text-sm font-medium text-zinc-700">
+                        Username
+                        <input
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2.5"
+                            placeholder="e.g. dgskprchatbot"
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoFocus
+                        />
+                    </label>
+                    <label className="block text-sm font-medium text-zinc-700">
+                        Password
+                        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2.5" autoComplete="current-password" />
+                    </label>
+                    {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+                    <button disabled={busy || !username || !password} className="w-full rounded-xl bg-blue-600 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:bg-zinc-300">
+                        {busy ? "Signing in…" : "Sign in"}
+                    </button>
+                    <p className="text-xs text-zinc-500">Your username is your department&apos;s short name plus “chatbot”. No account or forgot your password? Ask the UTARCHAT admin.</p>
+                </form>
             </div>
-            <p className="text-sm text-zinc-500">Sign in with your department&apos;s account, e.g. <span className="font-mono">dgskprchatbot</span>.</p>
-            <input value={username} onChange={(e) => setUsername(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2" placeholder="Username" autoComplete="username" autoCapitalize="none" autoFocus />
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full rounded-lg border border-zinc-300 px-3 py-2" placeholder="Password" autoComplete="current-password" />
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <button disabled={busy || !password} className="w-full rounded-lg bg-zinc-900 py-2 text-white disabled:opacity-50">
-                {busy ? "Signing in…" : "Sign in"}
-            </button>
-            <p className="text-xs text-zinc-500">
-                No account or forgot your password? Ask the UTARCHAT admin.{" "}
-                <a href="/admin/upload/guide" className="text-blue-600 underline">
-                    Read the upload guide
-                </a>
-            </p>
-        </form>
+        </div>
     );
 }
 
+// ---------------------------------------------------------------- page
+
 export default function KnowledgeBaseAdmin() {
     const [authed, setAuthed] = useState<boolean | null>(null);
-    const [tab, setTab] = useState<"guide" | "documents" | "runs" | "accounts">("documents");
     const [user, setUser] = useState<User | null>(null);
-    const [changingPassword, setChangingPassword] = useState(false);
+    const [tab, setTab] = useState<"documents" | "history" | "accounts">("documents");
     const [units, setUnits] = useState<Unit[]>([]);
     const [unitId, setUnitId] = useState("");
     const [docs, setDocs] = useState<Doc[]>([]);
     const [legacy, setLegacy] = useState<Legacy[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [localMode, setLocalMode] = useState(false);
+    const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
+    const [wizard, setWizard] = useState<WizardTarget | null>(null);
     const [history, setHistory] = useState<{ doc: Doc; versions: Version[] } | null>(null);
     const [runs, setRuns] = useState<Run[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string; preview?: string } | null>(null);
-    const [author, setAuthor] = useState("");
-    const [localMode, setLocalMode] = useState(false);
-
-    // Upload form
-    const [title, setTitle] = useState("");
-    const [file, setFile] = useState<File | null>(null);
-    const [note, setNote] = useState("");
-    const [versionOf, setVersionOf] = useState<Doc | null>(null);
-    // An older upload (previous uploader) being replaced by a new, versioned one.
-    const [replacing, setReplacing] = useState<Legacy | null>(null);
-    const [uploading, setUploading] = useState(false);
-    // Structured details and checks (lib/kb/uploadDetails.ts)
-    const [docType, setDocType] = useState("");
-    const [audience, setAudience] = useState("");
-    const [campus, setCampus] = useState("");
-    const [effective, setEffective] = useState("");
-    const [validUntil, setValidUntil] = useState("");
-    const [checks, setChecks] = useState({ official: false, current: false, noPersonal: false });
-    const [fileCheck, setFileCheck] = useState<{ ok: boolean; text: string; preview?: string } | null>(null);
-
-    useEffect(() => {
-        try {
-            setAuthor(localStorage.getItem("kb-admin-author") ?? "");
-        } catch {
-            // storage unavailable: the name is just not remembered
-        }
-    }, []);
-    useEffect(() => {
-        try {
-            if (author) localStorage.setItem("kb-admin-author", author);
-        } catch {
-            // ignore
-        }
-    }, [author]);
+    const [changingPassword, setChangingPassword] = useState(false);
+    const [showWelcome, setShowWelcome] = useState(false);
 
     const handleError = useCallback((err: any) => {
         if (err?.status === 401) setAuthed(false);
-        else setMessage({ kind: "error", text: err?.message || "Something went wrong" });
+        else setToast({ ok: false, text: err?.message || "Something went wrong" });
     }, []);
 
     const loadUnits = useCallback(async () => {
@@ -146,18 +190,14 @@ export default function KnowledgeBaseAdmin() {
             const data = await api<{ units: Unit[]; localMode?: boolean; user: User }>("/api/admin/kb?view=units");
             setUnits(data.units);
             setUser(data.user);
-            // A department with one unit goes straight to it; first visit opens the guide.
-            if (!data.user.admin && data.units.length === 1) setUnitId((cur) => cur || data.units[0].id);
-            try {
-                if (!data.user.admin && !localStorage.getItem("kb-guide-seen")) {
-                    setTab("guide");
-                    localStorage.setItem("kb-guide-seen", "1");
-                }
-            } catch {
-                // storage unavailable
-            }
             setLocalMode(Boolean(data.localMode));
             setAuthed(true);
+            if (data.units.length === 1) setUnitId((cur) => cur || data.units[0].id);
+            try {
+                setShowWelcome(!data.user.admin && !localStorage.getItem("kb-welcome-dismissed"));
+            } catch {
+                // ignore
+            }
         } catch (err: any) {
             if (err?.status === 401) setAuthed(false);
             else {
@@ -184,41 +224,13 @@ export default function KnowledgeBaseAdmin() {
         [handleError]
     );
 
-    // "Sync now": the monthly sync (GitHub workflow), started by hand.
-    type CloudRun = { status: string; conclusion: string | null; startedAt: string; trigger: string; url: string };
-    const [cloudRun, setCloudRun] = useState<CloudRun | null>(null);
-    const [syncNote, setSyncNote] = useState("");
-    const [syncBusy, setSyncBusy] = useState(false);
-    const loadCloudRun = useCallback(async () => {
-        try {
-            setCloudRun((await api<{ run: CloudRun | null }>("/api/admin/kb/sync")).run);
-            setSyncNote("");
-        } catch (err: any) {
-            setSyncNote(err?.message || "Could not read the sync status");
-        }
-    }, []);
-    const syncNow = async () => {
-        if (!confirm("Run the full knowledge-base sync now? It refreshes programme pages, official pages and staff research profiles, and takes about 10–15 minutes.")) return;
-        setSyncBusy(true);
-        try {
-            await api("/api/admin/kb/sync", { method: "POST" });
-            setSyncNote("Sync started. It takes about 10–15 minutes; press Refresh to see the result.");
-            setTimeout(loadCloudRun, 5000);
-        } catch (err: any) {
-            setSyncNote(err?.message || "Could not start the sync");
-        } finally {
-            setSyncBusy(false);
-        }
-    };
-
     const loadRuns = useCallback(async () => {
         try {
             setRuns((await api<{ runs: Run[] }>("/api/admin/kb?view=runs")).runs);
         } catch (err) {
             handleError(err);
         }
-        loadCloudRun();
-    }, [handleError, loadCloudRun]);
+    }, [handleError]);
 
     useEffect(() => {
         loadUnits();
@@ -226,14 +238,15 @@ export default function KnowledgeBaseAdmin() {
     useEffect(() => {
         loadDocs(unitId);
         setHistory(null);
-        setVersionOf(null);
-        setReplacing(null);
     }, [unitId, loadDocs]);
     useEffect(() => {
-        if (tab === "runs") loadRuns();
+        if (tab === "history") loadRuns();
     }, [tab, loadRuns]);
 
     const unit = useMemo(() => units.find((u) => u.id === unitId), [units, unitId]);
+    const live = docs.filter((d) => d.liveVersion > 0);
+    const removed = docs.filter((d) => !d.liveVersion);
+    const lastUpdated = docs.reduce<string | undefined>((a, d) => (!a || d.updatedAt > a ? d.updatedAt : a), undefined);
 
     const openHistory = async (doc: Doc) => {
         try {
@@ -244,16 +257,13 @@ export default function KnowledgeBaseAdmin() {
         }
     };
 
-    const doRollback = async (doc: Doc, version: number) => {
-        if (!author.trim()) return setMessage({ kind: "error", text: "Enter your name first (it goes into the version history)." });
-        if (!confirm(`Make v${version} of “${doc.title}” live again? It is published as a new version.`)) return;
+    const rollback = async (doc: Doc, version: number) => {
+        const author = askName();
+        if (!author) return;
+        if (!confirm(`Make version ${version} of “${doc.title}” live again?\n\nStudents will get that version from now on. Nothing is deleted.`)) return;
         try {
-            const { item } = await api<{ item: RunItem }>("/api/admin/kb/rollback", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ key: doc.key, version, author }),
-            });
-            setMessage({ kind: item.outcome === "failed" ? "error" : "ok", text: `${doc.title}: ${item.outcome}${item.version ? ` (now v${item.version})` : ""}${item.detail ? ` – ${item.detail}` : ""}` });
+            const { item } = await api<{ item: RunItem }>("/api/admin/kb/rollback", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: doc.key, version, author }) });
+            setToast({ ok: item.outcome !== "failed", text: item.outcome === "failed" ? `Could not restore: ${item.detail}` : `Version ${version} of “${doc.title}” is live again.` });
             await loadDocs(unitId);
             await openHistory(doc);
         } catch (err) {
@@ -263,11 +273,12 @@ export default function KnowledgeBaseAdmin() {
 
     const remove = async (target: { doc?: Doc; legacy?: Legacy }) => {
         if (!unit) return;
-        if (!author.trim()) return setMessage({ kind: "error", text: "Enter your name first (it goes into the history)." });
-        const name = target.doc?.title ?? target.legacy?.displayName ?? "this document";
+        const author = askName();
+        if (!author) return;
+        const name = target.doc?.title ?? cleanName(target.legacy?.displayName ?? "this document");
         const question = target.doc
-            ? `Remove “${name}” from the chatbot's knowledge?\n\nIts versions are kept: History → “Make live again” brings it back.`
-            : `Remove the older upload “${name}”?\n\nIt came from the previous uploader, which kept no copy, so this cannot be undone. To swap it for a newer file, use “Replace with new version” instead.`;
+            ? `Remove “${name}” from UTARCHAT?\n\nStudents will no longer get answers from it. You can bring it back later from its History.`
+            : `Remove the old upload “${name}”?\n\nThe old uploader kept no copy, so it cannot be brought back. To swap it for the current file, press “Replace” instead.`;
         if (!confirm(question)) return;
         try {
             const { item } = await api<{ item: RunItem }>("/api/admin/kb/remove", {
@@ -275,7 +286,7 @@ export default function KnowledgeBaseAdmin() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ unit: unit.id, author, ...(target.doc ? { key: target.doc.key } : { legacyName: target.legacy!.name }) }),
             });
-            setMessage({ kind: item.outcome === "failed" ? "error" : "ok", text: `“${item.title}”: ${item.outcome === "retired" ? "removed from the knowledge base" : item.outcome}${item.detail ? ` – ${item.detail}` : ""}` });
+            setToast({ ok: item.outcome !== "failed", text: item.outcome === "failed" ? `Could not remove: ${item.detail}` : `“${name}” was removed from UTARCHAT.` });
             if (history?.doc.key === target.doc?.key) setHistory(null);
             await loadDocs(unit.id);
             await loadUnits();
@@ -284,146 +295,63 @@ export default function KnowledgeBaseAdmin() {
         }
     };
 
-    // Read the chosen file in the browser and show what UTARCHAT will see.
-    const chooseFile = async (f: File | null) => {
-        setFile(f);
-        setFileCheck(null);
-        if (!f) return;
-        if (!/\.(pdf|docx|md|markdown|txt|html?)$/i.test(f.name)) {
-            return setFileCheck({ ok: false, text: "This file type cannot be read. Save it as Word (.docx) or PDF first." });
-        }
-        try {
-            const converted = await convertUpload(f.name, new Uint8Array(await f.arrayBuffer()), title || f.name);
-            if (converted.file) {
-                if (f.size > 4 * 1024 * 1024) return setFileCheck({ ok: false, text: "PDF is larger than 4 MB. Save it as Word (.docx) and upload that, or split the PDF." });
-                return setFileCheck({ ok: true, text: `PDF, ${fmtSize(f.size)}. Make sure it was exported from Word, not scanned: you should be able to select its text.` });
-            }
-            const problem = unreadableReason(converted.text);
-            setFileCheck(
-                problem
-                    ? { ok: false, text: `Cannot be uploaded: ${problem}`, preview: converted.text.slice(0, 600) }
-                    : { ok: true, text: `Readable · ${converted.text.length.toLocaleString()} characters. This is what UTARCHAT will read:`, preview: converted.text.slice(0, 600) }
-            );
-        } catch (err: any) {
-            setFileCheck({ ok: false, text: `Could not read this file: ${err?.message || err}` });
-        }
-    };
-
-    const detailsError = detailsProblem({ docType, audience, campus, effective: effective || undefined, validUntil: validUntil || undefined });
-    const allChecked = checks.official && checks.current && checks.noPersonal;
-    const blockReason = !author.trim()
-        ? "Enter your name at the top"
-        : detailsError
-          ? detailsError
-          : !versionOf && !title.trim()
-            ? "Give the document a title"
-            : !file
-              ? "Choose a file"
-              : fileCheck && !fileCheck.ok
-                ? "Choose a readable file"
-                : !allChecked
-                  ? "Tick the checklist"
-                  : "";
-
-    const upload = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!unit || !file) return;
-        setUploading(true);
-        setMessage(null);
-        try {
-            const form = new FormData();
-            form.set("unit", unit.id);
-            form.set("title", versionOf ? versionOf.title : title);
-            form.set("author", author);
-            form.set("note", note);
-            form.set("docType", docType);
-            form.set("audience", audience);
-            form.set("campus", campus);
-            form.set("effective", effective);
-            form.set("validUntil", validUntil);
-            // Word / HTML / text are converted here and only the text is sent
-            // (Word files with images are often over the 4.5 MB request limit).
-            const converted = await convertUpload(file.name, new Uint8Array(await file.arrayBuffer()), versionOf ? versionOf.title : title);
-            if (converted.file) {
-                if (file.size > 4 * 1024 * 1024) throw new Error("PDF is larger than 4 MB. Save it as Word (.docx) and upload that, or split the PDF.");
-                form.set("file", file);
-            } else {
-                form.set("text", converted.text);
-                form.set("sourceName", file.name);
-            }
-            if (versionOf) form.set("key", versionOf.key);
-            if (replacing) form.set("replaceLegacy", replacing.name);
-            const data = await api<{ item: RunItem; replaced: RunItem | null; converted: string; preview: string | null }>("/api/admin/kb/upload", { method: "POST", body: form });
-            const { item, replaced } = data;
-            setMessage({
-                kind: item.outcome === "failed" ? "error" : "ok",
-                text:
-                    item.outcome === "unchanged"
-                        ? `“${item.title}” is identical to the live version, so nothing changed.`
-                        : `“${item.title}” ${item.outcome}${item.version ? ` as v${item.version}` : ""} in ${unit.shortLabel} (${data.converted}).${item.detail ? ` ${item.detail}` : ""}${
-                              replaced ? ` Older upload “${replaced.title}”: ${replaced.outcome === "retired" ? "removed" : replaced.detail}.` : ""
-                          }`,
-                preview: data.preview ?? undefined,
-            });
-            setTitle("");
-            setNote("");
-            setFile(null);
-            setFileCheck(null);
-            setChecks({ official: false, current: false, noPersonal: false });
-            setEffective("");
-            setValidUntil("");
-            setVersionOf(null);
-            setReplacing(null);
-            await loadDocs(unit.id);
-            await loadUnits();
-        } catch (err) {
-            handleError(err);
-        } finally {
-            setUploading(false);
-        }
-    };
-
     const logout = async () => {
         await fetch("/api/admin/kb/login", { method: "DELETE" });
         setAuthed(false);
+        setUser(null);
+        setUnitId("");
     };
 
-    if (authed === null) return <div className="flex min-h-screen items-center justify-center text-zinc-400"><Loader2 className="h-5 w-5 animate-spin" /></div>;
-    if (!authed) return <div className="min-h-screen bg-zinc-50 px-4"><Login onDone={loadUnits} /></div>;
+    if (authed === null)
+        return (
+            <div className="flex min-h-screen items-center justify-center text-zinc-400">
+                <Loader2 className="h-6 w-6 animate-spin" />
+            </div>
+        );
+    if (!authed) return <Login onDone={loadUnits} />;
+
+    const tabs = [
+        ["documents", user?.admin ? "Documents" : "My documents", FileText],
+        ["history", "Activity", History],
+        ...(user?.admin ? [["accounts", "Department accounts", Users] as const] : []),
+    ] as const;
 
     return (
         <div className="min-h-screen bg-zinc-50 text-zinc-800">
-            <header className="border-b border-zinc-200 bg-white">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-                    <div>
-                        <h1 className="text-lg font-semibold text-zinc-900">UTARCHAT knowledge base</h1>
-                        <p className="text-xs text-zinc-500">
-                            Signed in as <b>{user?.username}</b>
-                            {user && !user.admin && units.length > 0 ? ` · ${units.map((u) => u.shortLabel).join(", ")}` : user?.admin ? " · all departments" : ""}
-                        </p>
+            {/* header */}
+            <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+                    <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-lg text-white shadow">📚</div>
+                        <div>
+                            <div className="font-bold text-zinc-900">UTARCHAT document uploader</div>
+                            <div className="text-xs text-zinc-500">
+                                Signed in as <b className="text-zinc-700">{user?.username}</b>
+                                {user?.admin ? " · admin, all departments" : unit ? ` · ${unit.name}` : ""}
+                            </div>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your name" className="w-40 rounded-lg border border-zinc-300 px-2 py-1 text-sm" />
+                    <div className="flex flex-wrap items-center gap-2">
+                        <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100">
+                            <BookOpen className="h-4 w-4" /> Upload guide <ExternalLink className="h-3 w-3" />
+                        </a>
                         {user && !user.admin && (
-                            <button onClick={() => setChangingPassword(true)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-50">
+                            <button onClick={() => setChangingPassword(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50">
                                 <KeyRound className="h-4 w-4" /> Change password
                             </button>
                         )}
-                        <button onClick={logout} className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 px-2 py-1 text-sm hover:bg-zinc-50">
+                        <button onClick={logout} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50">
                             <LogOut className="h-4 w-4" /> Sign out
                         </button>
                     </div>
                 </div>
-                <nav className="mx-auto flex max-w-6xl gap-4 px-4 text-sm">
-                    {(
-                        [
-                            ["guide", "Upload guide", BookOpen],
-                            ["documents", "Documents", UploadCloud],
-                            ["runs", user?.admin ? "Sync & upload history" : "Upload history", History],
-                            ...(user?.admin ? ([["accounts", "Department accounts", Users]] as const) : []),
-                        ] as const
-                    ).map(([t, label, Icon]) => (
-                        <button key={t} onClick={() => setTab(t)} className={`inline-flex items-center gap-1.5 border-b-2 pb-2 ${tab === t ? "border-zinc-900 font-medium text-zinc-900" : "border-transparent text-zinc-500"}`}>
+                <nav className="mx-auto flex max-w-6xl gap-1 px-4">
+                    {tabs.map(([t, label, Icon]) => (
+                        <button
+                            key={t}
+                            onClick={() => setTab(t)}
+                            className={`inline-flex items-center gap-1.5 border-b-2 px-3 pb-2.5 pt-1 text-sm ${tab === t ? "border-blue-600 font-semibold text-blue-700" : "border-transparent text-zinc-500 hover:text-zinc-800"}`}
+                        >
                             <Icon className="h-4 w-4" /> {label}
                         </button>
                     ))}
@@ -431,348 +359,387 @@ export default function KnowledgeBaseAdmin() {
             </header>
 
             {changingPassword && <ChangePassword onClose={() => setChangingPassword(false)} />}
-            <main className="mx-auto max-w-6xl space-y-4 px-4 py-6">
-                {tab === "guide" && (
-                    <>
-                        <UploadGuide />
-                        <div className="text-center">
-                            <button onClick={() => setTab("documents")} className="rounded-lg bg-zinc-900 px-4 py-2 text-sm text-white">
-                                I&apos;m ready: go to my documents
-                            </button>
-                        </div>
-                    </>
-                )}
-                {tab === "accounts" && user?.admin && <AccountsPanel />}
+            {wizard && unit && (
+                <UploadWizard
+                    unit={unit}
+                    target={wizard}
+                    onClose={() => setWizard(null)}
+                    onDone={async (r) => {
+                        setWizard(null);
+                        setToast(r);
+                        await loadDocs(unit.id);
+                        await loadUnits();
+                    }}
+                />
+            )}
+
+            <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
                 {localMode && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                        Local test mode: no database is configured, so versions are saved to a local file and uploads are only recorded. The live knowledge stores are not changed.
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">
+                        Local test mode: uploads are only recorded on this computer. The live chatbot is not changed.
                     </div>
                 )}
-                {message && (
-                    <div className={`rounded-lg border px-3 py-2 text-sm ${message.kind === "ok" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`}>
-                        <div className="flex justify-between gap-2">
-                            <span>{message.text}</span>
-                            <button onClick={() => setMessage(null)} className="text-xs opacity-60">Dismiss</button>
-                        </div>
-                        {message.preview && <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 text-xs text-zinc-700">{message.preview}</pre>}
+                {toast && (
+                    <div className={`flex items-start gap-3 rounded-2xl border p-4 text-sm shadow-sm ${toast.ok ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-red-200 bg-red-50 text-red-900"}`}>
+                        {toast.ok ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" /> : <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />}
+                        <span className="flex-1">{toast.text}</span>
+                        <button onClick={() => setToast(null)} className="text-zinc-400 hover:text-zinc-700" aria-label="Dismiss">
+                            <X className="h-4 w-4" />
+                        </button>
                     </div>
                 )}
 
                 {tab === "documents" && (
                     <>
-                        <div className={`flex flex-wrap items-center gap-2 ${!user?.admin && units.length === 1 ? "hidden" : ""}`}>
-                            <select value={unitId} onChange={(e) => setUnitId(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
-                                <option value="">Choose a department…</option>
-                                {units.map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.shortLabel} – {u.name} ({u.documents})
-                                    </option>
-                                ))}
-                            </select>
-                            {unit && (
-                                <button onClick={() => loadDocs(unit.id)} className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm">
-                                    <RefreshCw className="h-4 w-4" /> Refresh
-                                </button>
-                            )}
-                            {unit && user?.admin && <span className="text-xs text-zinc-400">Store: {unit.storeName}</span>}
-                        </div>
+                        {showWelcome && (
+                            <div className="flex flex-col gap-4 rounded-3xl bg-gradient-to-br from-blue-700 to-indigo-600 p-6 text-white shadow sm:flex-row sm:items-center">
+                                <div className="text-5xl">👋</div>
+                                <div className="flex-1">
+                                    <div className="text-lg font-bold">Welcome! First time here?</div>
+                                    <p className="text-sm text-blue-100">
+                                        Take 5 minutes to read the upload guide. It shows what to upload, which files work, and what a good document looks like, with examples.
+                                    </p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow">
+                                        Open the guide
+                                    </a>
+                                    <button
+                                        onClick={() => {
+                                            setShowWelcome(false);
+                                            try {
+                                                localStorage.setItem("kb-welcome-dismissed", "1");
+                                            } catch {
+                                                // ignore
+                                            }
+                                        }}
+                                        className="rounded-xl border border-white/40 px-4 py-2 text-sm text-white"
+                                    >
+                                        Later
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {user?.admin && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <select value={unitId} onChange={(e) => setUnitId(e.target.value)} className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm shadow-sm">
+                                    <option value="">Choose a department…</option>
+                                    {units.map((u) => (
+                                        <option key={u.id} value={u.id}>
+                                            {u.shortLabel} – {u.name} ({u.documents})
+                                        </option>
+                                    ))}
+                                </select>
+                                {unit && <span className="text-xs text-zinc-400">{unit.storeName}</span>}
+                            </div>
+                        )}
+
+                        {!unit && user?.admin && (
+                            <div className="rounded-3xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center text-zinc-500">Choose a department to see its documents.</div>
+                        )}
 
                         {unit && (
-                            <div className="grid gap-4 lg:grid-cols-3">
-                                <section className="space-y-3 lg:col-span-2">
-                                    <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-                                        <table className="min-w-full text-sm">
-                                            <thead className="bg-zinc-50 text-left text-xs text-zinc-500">
-                                                <tr>
-                                                    <th className="px-3 py-2">Document</th>
-                                                    <th className="px-3 py-2">Source</th>
-                                                    <th className="px-3 py-2">Live</th>
-                                                    <th className="px-3 py-2">Updated</th>
-                                                    <th className="px-3 py-2" />
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {loading && (
-                                                    <tr>
-                                                        <td colSpan={5} className="px-3 py-6 text-center text-zinc-400">
-                                                            <Loader2 className="inline h-4 w-4 animate-spin" />
-                                                        </td>
-                                                    </tr>
-                                                )}
-                                                {!loading && docs.length === 0 && (
-                                                    <tr>
-                                                        <td colSpan={5} className="px-3 py-6 text-center text-zinc-400">No versioned documents yet.</td>
-                                                    </tr>
-                                                )}
-                                                {!loading &&
-                                                    docs.map((d) => (
-                                                        <tr key={d.key} className="border-t border-zinc-100">
-                                                            <td className="px-3 py-2">
-                                                                <div className="font-medium text-zinc-900">{d.title}</div>
-                                                                {d.sourceUrl && (
-                                                                    <a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className="break-all text-xs text-blue-600 underline">
-                                                                        {d.sourceUrl}
-                                                                    </a>
-                                                                )}
-                                                            </td>
-                                                            <td className="px-3 py-2">
-                                                                <span className={`rounded-full border px-2 py-0.5 text-xs ${ORIGIN_STYLE[d.origin]}`}>{ORIGIN_LABEL[d.origin]}</span>
-                                                            </td>
-                                                            <td className="px-3 py-2">{d.liveVersion ? `v${d.liveVersion}` : <span className="text-xs text-zinc-400">removed</span>}</td>
-                                                            <td className="px-3 py-2 text-xs text-zinc-500">{fmtDate(d.updatedAt)}</td>
-                                                            <td className="space-x-1 whitespace-nowrap px-3 py-2 text-right">
-                                                                <button onClick={() => openHistory(d)} className="inline-flex items-center gap-1 rounded border border-zinc-300 px-2 py-0.5 text-xs">
-                                                                    <History className="h-3 w-3" /> History
-                                                                </button>
-                                                                {d.origin === "manual" && (
-                                                                    <button
-                                                                        onClick={() => {
-                                                                            setReplacing(null);
-                                                                            setVersionOf(d);
-                                                                        }}
-                                                                        className="rounded border border-zinc-300 px-2 py-0.5 text-xs"
-                                                                    >
-                                                                        New version
-                                                                    </button>
-                                                                )}
-                                                                {d.origin === "manual" && d.liveVersion > 0 && (
-                                                                    <button onClick={() => remove({ doc: d })} className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-0.5 text-xs text-red-700 hover:bg-red-50">
-                                                                        <Trash2 className="h-3 w-3" /> Remove
-                                                                    </button>
-                                                                )}
-                                                            </td>
-                                                        </tr>
-                                                    ))}
-                                            </tbody>
-                                        </table>
+                            <>
+                                {/* department summary */}
+                                <div className="flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
+                                    <div className="flex-1">
+                                        <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">{unit.shortLabel}</div>
+                                        <h1 className="text-xl font-bold text-zinc-900">{unit.name}</h1>
+                                        <div className="mt-3 flex flex-wrap gap-3">
+                                            <Stat emoji="📗" value={live.length} label="documents live" />
+                                            <Stat emoji="📦" value={legacy.length} label="old uploads to replace" warn={legacy.length > 0} />
+                                            <Stat emoji="🕒" value={fmtDate(lastUpdated)} label="last update" />
+                                        </div>
                                     </div>
+                                    <button
+                                        onClick={() => setWizard({ kind: "new" })}
+                                        className="inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-6 py-4 text-base font-semibold text-white shadow-md hover:bg-blue-700"
+                                    >
+                                        <Plus className="h-5 w-5" /> Upload a document
+                                    </button>
+                                </div>
 
-                                    {history && (
-                                        <div className="rounded-xl border border-zinc-200 bg-white p-3">
-                                            <div className="mb-2 flex items-center justify-between">
-                                                <h2 className="text-sm font-semibold">History: {history.doc.title}</h2>
-                                                <button onClick={() => setHistory(null)} className="text-xs text-zinc-500">Close</button>
+                                {/* to-do: old uploads */}
+                                {legacy.length > 0 && (
+                                    <section className="rounded-3xl border-2 border-amber-200 bg-amber-50/60 p-5">
+                                        <div className="flex items-start gap-3">
+                                            <div className="text-3xl">📦</div>
+                                            <div>
+                                                <h2 className="font-bold text-amber-900">
+                                                    To do: {legacy.length} old upload{legacy.length > 1 ? "s" : ""} to replace
+                                                </h2>
+                                                <p className="text-sm text-amber-900/80">
+                                                    These came from the previous uploader, which kept no versions and did not check the files. Press <b>Replace</b> and upload the original Word or PDF
+                                                    file: the old one is removed once the new one is live.
+                                                </p>
                                             </div>
-                                            <ul className="divide-y divide-zinc-100 text-sm">
-                                                {history.versions.map((v) => (
-                                                    <li key={v.version} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                                                        <div>
-                                                            <span className="font-medium">v{v.version}</span>
-                                                            {v.version === history.doc.liveVersion && <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700">live</span>}
-                                                            <span className="ml-2 text-xs text-zinc-500">
-                                                                {fmtDate(v.createdAt)} · {v.author} · {fmtSize(v.chars)}
-                                                                {v.note ? ` · ${v.note}` : ""}
-                                                            </span>
-                                                        </div>
-                                                        {v.version !== history.doc.liveVersion && (
-                                                            <button onClick={() => doRollback(history.doc, v.version)} className="inline-flex items-center gap-1 rounded border border-zinc-300 px-2 py-0.5 text-xs">
-                                                                <RotateCcw className="h-3 w-3" /> Make live again
-                                                            </button>
-                                                        )}
-                                                    </li>
-                                                ))}
-                                            </ul>
+                                        </div>
+                                        <ul className="mt-4 grid gap-2 md:grid-cols-2">
+                                            {legacy.map((l) => (
+                                                <li key={l.name} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-white p-3">
+                                                    <FileText className="h-5 w-5 shrink-0 text-amber-600" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="truncate text-sm font-medium text-zinc-900">{cleanName(l.displayName || l.name)}</div>
+                                                        <div className="text-xs text-zinc-500">uploaded {fmtDate(l.createTime)}</div>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => setWizard({ kind: "replace", legacyName: l.name, title: cleanName(l.displayName || "") })}
+                                                        className="rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-600"
+                                                    >
+                                                        Replace
+                                                    </button>
+                                                    <button onClick={() => remove({ legacy: l })} title="Remove" className="rounded-xl p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600">
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </section>
+                                )}
+
+                                {/* documents */}
+                                <section className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                        <h2 className="text-base font-bold text-zinc-900">Documents UTARCHAT uses</h2>
+                                        <button onClick={() => loadDocs(unit.id)} className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800">
+                                            <RefreshCw className="h-4 w-4" /> Refresh
+                                        </button>
+                                    </div>
+                                    {loading && (
+                                        <div className="flex justify-center py-10 text-zinc-400">
+                                            <Loader2 className="h-6 w-6 animate-spin" />
                                         </div>
                                     )}
-
-                                    {legacy.length > 0 && (
-                                        <details open className="rounded-xl border border-zinc-200 bg-white p-3 text-sm">
-                                            <summary className="cursor-pointer text-zinc-600">
-                                                {legacy.length} older upload{legacy.length > 1 ? "s" : ""} from the previous uploader (not versioned)
-                                            </summary>
-                                            <p className="mt-1 text-xs text-zinc-500">“Replace with new version” uploads the newer file with versioning, then removes the older one once the new one is live.</p>
-                                            <ul className="mt-2 divide-y divide-zinc-100 text-xs text-zinc-600">
-                                                {legacy.map((l) => (
-                                                    <li key={l.name} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                                                        <span>
-                                                            {l.displayName || l.name} · {fmtDate(l.createTime)}
-                                                            {l.sizeBytes ? ` · ${fmtSize(Number(l.sizeBytes))}` : ""}
-                                                        </span>
-                                                        <span className="space-x-1 whitespace-nowrap">
+                                    {!loading && live.length === 0 && (
+                                        <div className="rounded-3xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center">
+                                            <div className="text-5xl">📂</div>
+                                            <div className="mt-2 font-semibold text-zinc-900">No documents yet</div>
+                                            <p className="mx-auto mt-1 max-w-md text-sm text-zinc-500">
+                                                Start with the documents students ask your office about most: procedures, forms, fees, schedules and contacts.
+                                            </p>
+                                            <button onClick={() => setWizard({ kind: "new" })} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white">
+                                                <Plus className="h-4 w-4" /> Upload your first document
+                                            </button>
+                                        </div>
+                                    )}
+                                    {!loading &&
+                                        live.map((d) => {
+                                            const o = ORIGIN[d.origin];
+                                            return (
+                                                <div key={d.key} className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center">
+                                                    <div className="flex min-w-0 flex-1 items-start gap-3">
+                                                        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${o.style}`}>
+                                                            <o.icon className="h-5 w-5" />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <div className="font-semibold text-zinc-900">{d.title}</div>
+                                                            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
+                                                                <span title={o.hint} className={`rounded-full border px-2 py-0.5 ${o.style}`}>
+                                                                    {o.label}
+                                                                </span>
+                                                                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700">● Live · version {d.liveVersion}</span>
+                                                                <span className="inline-flex items-center gap-1">
+                                                                    <Clock className="h-3 w-3" /> {fmtDate(d.updatedAt)}
+                                                                </span>
+                                                                {d.sourceUrl && (
+                                                                    <a href={d.sourceUrl} target="_blank" rel="noreferrer" className="truncate text-blue-600 underline">
+                                                                        source page
+                                                                    </a>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {d.origin === "manual" && (
                                                             <button
-                                                                onClick={() => {
-                                                                    setVersionOf(null);
-                                                                    setReplacing(l);
-                                                                    setTitle((l.displayName || "").replace(/\.(pdf|docx?|txt|md)$/i, "").replace(/[_-]+/g, " ").trim());
-                                                                }}
-                                                                className="rounded border border-zinc-300 px-2 py-0.5"
+                                                                onClick={() => setWizard({ kind: "version", key: d.key, title: d.title })}
+                                                                className="inline-flex items-center gap-1 rounded-xl bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
                                                             >
-                                                                Replace with new version
+                                                                <Upload className="h-3.5 w-3.5" /> New version
                                                             </button>
-                                                            <button onClick={() => remove({ legacy: l })} className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-0.5 text-red-700 hover:bg-red-50">
-                                                                <Trash2 className="h-3 w-3" /> Remove
+                                                        )}
+                                                        <button onClick={() => openHistory(d)} className="inline-flex items-center gap-1 rounded-xl border border-zinc-200 px-3 py-1.5 text-xs text-zinc-700 hover:bg-zinc-50">
+                                                            <History className="h-3.5 w-3.5" /> History
+                                                        </button>
+                                                        {d.origin === "manual" && (
+                                                            <button onClick={() => remove({ doc: d })} className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50">
+                                                                <Trash2 className="h-3.5 w-3.5" /> Remove
                                                             </button>
-                                                        </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    {!loading && removed.length > 0 && (
+                                        <details className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm">
+                                            <summary className="cursor-pointer text-zinc-600">
+                                                {removed.length} removed document{removed.length > 1 ? "s" : ""} (can be brought back)
+                                            </summary>
+                                            <ul className="mt-2 divide-y divide-zinc-100">
+                                                {removed.map((d) => (
+                                                    <li key={d.key} className="flex items-center justify-between py-2">
+                                                        <span className="text-zinc-600">{d.title}</span>
+                                                        <button onClick={() => openHistory(d)} className="inline-flex items-center gap-1 text-xs text-blue-700 underline">
+                                                            History <ChevronRight className="h-3 w-3" />
+                                                        </button>
                                                     </li>
                                                 ))}
                                             </ul>
                                         </details>
                                     )}
                                 </section>
-
-                                <form onSubmit={upload} className="h-fit space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
-                                    <h2 className="flex items-center gap-2 text-sm font-semibold">
-                                        <UploadCloud className="h-4 w-4" /> {versionOf ? `New version of “${versionOf.title}”` : `Upload to ${unit.shortLabel}`}
-                                    </h2>
-                                    {replacing && (
-                                        <div className="rounded-lg border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
-                                            Replaces the older upload “{replacing.displayName || replacing.name}”. It is removed once the new version is live.{" "}
-                                            <button type="button" onClick={() => setReplacing(null)} className="underline">
-                                                Cancel
-                                            </button>
-                                        </div>
-                                    )}
-                                    <p className="text-xs text-zinc-500">
-                                        New here?{" "}
-                                        <button type="button" onClick={() => setTab("guide")} className="text-blue-600 underline">
-                                            Read the upload guide
-                                        </button>{" "}
-                                        first.
-                                    </p>
-
-                                    <fieldset className="space-y-2">
-                                        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">1 · About the document</legend>
-                                        <select value={docType} onChange={(e) => setDocType(e.target.value)} className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
-                                            <option value="">What kind of document is it?</option>
-                                            {DOC_TYPES.map((t) => (
-                                                <option key={t.id} value={t.id}>
-                                                    {t.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <select value={audience} onChange={(e) => setAudience(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm">
-                                                <option value="">Who is it for?</option>
-                                                {AUDIENCES.map((a) => (
-                                                    <option key={a.id} value={a.id}>
-                                                        {a.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                            <select value={campus} onChange={(e) => setCampus(e.target.value)} className="rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm">
-                                                <option value="">Which campus?</option>
-                                                {CAMPUSES.map((c) => (
-                                                    <option key={c.id} value={c.id}>
-                                                        {c.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            <label className="text-xs text-zinc-500">
-                                                Effective from (optional)
-                                                <input type="date" value={effective} onChange={(e) => setEffective(e.target.value)} className="mt-0.5 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm text-zinc-800" />
-                                            </label>
-                                            <label className="text-xs text-zinc-500">
-                                                Valid until (optional)
-                                                <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} className="mt-0.5 w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm text-zinc-800" />
-                                            </label>
-                                        </div>
-                                    </fieldset>
-
-                                    <fieldset className="space-y-2">
-                                        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">2 · Title and file</legend>
-                                        {versionOf ? (
-                                            <button type="button" onClick={() => setVersionOf(null)} className="text-xs text-zinc-500 underline">
-                                                Upload a different document instead
-                                            </button>
-                                        ) : (
-                                            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Official name and year, e.g. Procedure for Booking of UTAR Bus (2026)" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-                                        )}
-                                        <input type="file" accept=".pdf,.docx,.md,.markdown,.txt,.html,.htm" onChange={(e) => chooseFile(e.target.files?.[0] ?? null)} className="w-full text-sm" />
-                                        <p className="text-xs text-zinc-500">Word (.docx) works best. PDF exported from Word (not scanned), up to 4 MB. Excel or PowerPoint: save as PDF first.</p>
-                                        {fileCheck && (
-                                            <div className={`rounded-lg border px-2 py-1.5 text-xs ${fileCheck.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800"}`}>
-                                                <div className="flex gap-1.5">
-                                                    {fileCheck.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-                                                    <span>{fileCheck.text}</span>
-                                                </div>
-                                                {fileCheck.preview && <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-1.5 text-[11px] text-zinc-700">{fileCheck.preview}</pre>}
-                                            </div>
-                                        )}
-                                        <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="What changed? (optional)" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-                                    </fieldset>
-
-                                    <fieldset className="space-y-1.5">
-                                        <legend className="mb-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">3 · Check before uploading</legend>
-                                        {(
-                                            [
-                                                ["official", "This is the official document itself, not an AI summary or a copy from another system."],
-                                                ["current", "It is the current, approved version."],
-                                                ["noPersonal", "It contains no personal data (names lists, IC or student ID numbers, results)."],
-                                            ] as const
-                                        ).map(([k, label]) => (
-                                            <label key={k} className="flex gap-2 text-xs text-zinc-700">
-                                                <input type="checkbox" checked={checks[k]} onChange={(e) => setChecks((c) => ({ ...c, [k]: e.target.checked }))} className="mt-0.5" />
-                                                {label}
-                                            </label>
-                                        ))}
-                                    </fieldset>
-
-                                    <button disabled={uploading || Boolean(blockReason)} className="w-full rounded-lg bg-zinc-900 py-2 text-sm text-white disabled:opacity-40">
-                                        {uploading ? "Uploading and indexing…" : blockReason || "Upload"}
-                                    </button>
-                                </form>
-                            </div>
+                            </>
                         )}
                     </>
                 )}
 
-                {tab === "runs" && (
-                    <div className="space-y-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <button onClick={loadRuns} className="inline-flex items-center gap-1 rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm">
-                                <RefreshCw className="h-4 w-4" /> Refresh
-                            </button>
-                            <button
-                                onClick={syncNow}
-                                disabled={syncBusy || cloudRun?.status === "in_progress" || cloudRun?.status === "queued"}
-                                className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1 text-sm text-white disabled:opacity-50"
-                            >
-                                {syncBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Sync now
-                            </button>
-                            {cloudRun && (
-                                <span className="text-sm text-zinc-600">
-                                    Last sync: {fmtDate(cloudRun.startedAt)} ({cloudRun.trigger === "schedule" ? "monthly" : "manual"}) ·{" "}
-                                    {cloudRun.status === "completed" ? (cloudRun.conclusion === "success" ? "✅ done" : `⚠️ ${cloudRun.conclusion}`) : "⏳ running"} ·{" "}
-                                    <a href={cloudRun.url} target="_blank" rel="noreferrer" className="underline">
-                                        details
-                                    </a>
-                                </span>
-                            )}
-                        </div>
-                        {syncNote && <p className="text-sm text-zinc-600">{syncNote}</p>}
-                        <p className="text-xs text-zinc-500">Runs by itself on the 1st of every month. Use Sync now at the start of a trimester or after UTAR updates its pages.</p>
-                        {runs.length === 0 && <p className="text-sm text-zinc-500">No syncs or uploads yet.</p>}
-                        {runs.map((r) => {
-                            const counts = r.items.reduce<Record<string, number>>((acc, i) => ((acc[i.outcome] = (acc[i.outcome] ?? 0) + 1), acc), {});
-                            const attention = r.items.filter((i) => i.outcome === "held" || i.outcome === "failed");
-                            return (
-                                <details key={r.id} className="rounded-xl border border-zinc-200 bg-white p-3 text-sm">
-                                    <summary className="cursor-pointer">
-                                        <span className="font-medium">{r.kind}</span> · {fmtDate(r.startedAt)} ·{" "}
-                                        {Object.entries(counts).map(([o, n]) => (
-                                            <span key={o} className={`mr-2 ${OUTCOME_STYLE[o] ?? ""}`}>
-                                                {o} {n}
-                                            </span>
-                                        ))}
-                                        {attention.length > 0 && <span className="text-amber-700">· {attention.length} need a look</span>}
-                                    </summary>
-                                    <ul className="mt-2 space-y-1 text-xs">
-                                        {[...attention, ...r.items.filter((i) => !attention.includes(i))].map((i, n) => (
-                                            <li key={n} className={OUTCOME_STYLE[i.outcome] ?? ""}>
-                                                <b>{i.outcome}</b> · {i.unitId} · {i.title}
-                                                {i.version ? ` · v${i.version}` : ""}
-                                                {i.detail ? ` – ${i.detail}` : ""}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </details>
-                            );
-                        })}
-                    </div>
-                )}
+                {tab === "history" && <Activity runs={runs} admin={Boolean(user?.admin)} onRefresh={loadRuns} />}
+                {tab === "accounts" && user?.admin && <AccountsPanel />}
             </main>
+
+            {/* version history drawer */}
+            {history && (
+                <div className="fixed inset-0 z-40 flex justify-end bg-zinc-900/30" onClick={() => setHistory(null)}>
+                    <aside onClick={(e) => e.stopPropagation()} className="h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <div className="text-xs font-semibold uppercase tracking-wide text-zinc-400">Version history</div>
+                                <h2 className="text-lg font-bold text-zinc-900">{history.doc.title}</h2>
+                            </div>
+                            <button onClick={() => setHistory(null)} className="rounded-full p-1.5 text-zinc-400 hover:bg-zinc-100" aria-label="Close">
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+                        <p className="mt-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">Every upload is kept. If a newer version has a mistake, press “Make live again” on an earlier one.</p>
+                        <ol className="relative mt-5 space-y-4 border-l-2 border-zinc-200 pl-5">
+                            {history.versions.map((v) => {
+                                const isLive = v.version === history.doc.liveVersion;
+                                return (
+                                    <li key={v.version} className="relative">
+                                        <span className={`absolute -left-[27px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white ${isLive ? "bg-emerald-500" : "bg-zinc-300"}`} />
+                                        <div className={`rounded-2xl border p-3 ${isLive ? "border-emerald-300 bg-emerald-50" : "border-zinc-200"}`}>
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-semibold text-zinc-900">Version {v.version}</span>
+                                                {isLive && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white">Live now</span>}
+                                            </div>
+                                            <div className="mt-1 text-xs text-zinc-500">
+                                                {fmtDateTime(v.createdAt)} · {v.author.replace(/^[^:]+:/, "")}
+                                            </div>
+                                            {v.note && <div className="mt-1 text-sm text-zinc-700">“{v.note}”</div>}
+                                            {!isLive && (
+                                                <button onClick={() => rollback(history.doc, v.version)} className="mt-2 inline-flex items-center gap-1 rounded-xl border border-zinc-300 bg-white px-3 py-1 text-xs hover:bg-zinc-50">
+                                                    <RotateCcw className="h-3 w-3" /> Make live again
+                                                </button>
+                                            )}
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </aside>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Stat({ emoji, value, label, warn }: { emoji: string; value: number | string; label: string; warn?: boolean }) {
+    return (
+        <div className={`flex items-center gap-2 rounded-2xl border px-3 py-2 ${warn ? "border-amber-200 bg-amber-50" : "border-zinc-200 bg-zinc-50"}`}>
+            <span className="text-xl">{emoji}</span>
+            <div>
+                <div className={`text-lg font-bold leading-none ${warn ? "text-amber-800" : "text-zinc-900"}`}>{value}</div>
+                <div className="text-xs text-zinc-500">{label}</div>
+            </div>
+        </div>
+    );
+}
+
+/** Uploads, removals and (for the admin) the monthly sync. */
+function Activity({ runs, admin, onRefresh }: { runs: Run[]; admin: boolean; onRefresh: () => void }) {
+    type CloudRun = { status: string; conclusion: string | null; startedAt: string; trigger: string; url: string };
+    const [cloudRun, setCloudRun] = useState<CloudRun | null>(null);
+    const [note, setNote] = useState("");
+    const [busy, setBusy] = useState(false);
+    const loadCloud = useCallback(async () => {
+        if (!admin) return;
+        try {
+            setCloudRun((await api<{ run: CloudRun | null }>("/api/admin/kb/sync")).run);
+        } catch (err: any) {
+            setNote(err?.message || "Could not read the sync status");
+        }
+    }, [admin]);
+    useEffect(() => {
+        loadCloud();
+    }, [loadCloud]);
+    const syncNow = async () => {
+        if (!confirm("Run the full sync now? It refreshes programme pages, official pages and staff profiles, and takes about 10–15 minutes.")) return;
+        setBusy(true);
+        try {
+            await api("/api/admin/kb/sync", { method: "POST" });
+            setNote("Sync started. It takes about 10–15 minutes; press Refresh to see the result.");
+            setTimeout(loadCloud, 5000);
+        } catch (err: any) {
+            setNote(err?.message || "Could not start the sync");
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <button
+                    onClick={() => {
+                        onRefresh();
+                        loadCloud();
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                >
+                    <RefreshCw className="h-4 w-4" /> Refresh
+                </button>
+                {admin && (
+                    <button
+                        onClick={syncNow}
+                        disabled={busy || cloudRun?.status === "in_progress" || cloudRun?.status === "queued"}
+                        className="inline-flex items-center gap-1 rounded-xl bg-zinc-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                    >
+                        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />} Sync web pages now
+                    </button>
+                )}
+                {admin && cloudRun && (
+                    <span className="text-sm text-zinc-600">
+                        Last sync {fmtDateTime(cloudRun.startedAt)} ({cloudRun.trigger === "schedule" ? "monthly" : "manual"}) ·{" "}
+                        {cloudRun.status === "completed" ? (cloudRun.conclusion === "success" ? "✅ done" : `⚠️ ${cloudRun.conclusion}`) : "⏳ running"} ·{" "}
+                        <a href={cloudRun.url} target="_blank" rel="noreferrer" className="underline">
+                            details
+                        </a>
+                    </span>
+                )}
+            </div>
+            {note && <p className="text-sm text-zinc-600">{note}</p>}
+            {runs.length === 0 && <div className="rounded-3xl border-2 border-dashed border-zinc-200 bg-white p-10 text-center text-zinc-500">No activity yet.</div>}
+            {runs.map((r) => {
+                const attention = r.items.filter((i) => i.outcome === "held" || i.outcome === "failed");
+                const kind = r.kind === "upload" ? "📤 Upload" : r.kind === "remove" ? "🗑️ Removal" : r.kind === "rollback" ? "↩️ Restore" : `🔄 ${r.kind}`;
+                return (
+                    <details key={r.id} className="rounded-2xl border border-zinc-200 bg-white p-4 text-sm shadow-sm">
+                        <summary className="cursor-pointer">
+                            <span className="font-semibold">{kind}</span> · {fmtDateTime(r.startedAt)} · {r.items.length} item{r.items.length > 1 ? "s" : ""}
+                            {attention.length > 0 && <span className="text-amber-700"> · ⚠️ {attention.length} need a look</span>}
+                        </summary>
+                        <ul className="mt-2 space-y-1 text-xs">
+                            {[...attention, ...r.items.filter((i) => !attention.includes(i))].map((i, n) => (
+                                <li key={n} className={OUTCOME[i.outcome]?.style ?? ""}>
+                                    <b>{OUTCOME[i.outcome]?.label ?? i.outcome}</b> · {i.title}
+                                    {i.version ? ` · version ${i.version}` : ""}
+                                    {i.detail ? ` – ${i.detail}` : ""}
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                );
+            })}
         </div>
     );
 }
