@@ -11,7 +11,6 @@ import {
     FileText,
     Globe,
     History,
-    KeyRound,
     Loader2,
     LogOut,
     Play,
@@ -23,7 +22,6 @@ import {
     X,
 } from "lucide-react";
 import UploadWizard, { type WizardTarget } from "./UploadWizard";
-import { ChangePassword } from "./Accounts";
 import AdminNav from "../AdminNav";
 
 /**
@@ -178,7 +176,6 @@ export default function KnowledgeBaseAdmin() {
     const [wizard, setWizard] = useState<WizardTarget | null>(null);
     const [history, setHistory] = useState<{ doc: Doc; versions: Version[] } | null>(null);
     const [runs, setRuns] = useState<Run[]>([]);
-    const [changingPassword, setChangingPassword] = useState(false);
     const [showWelcome, setShowWelcome] = useState(false);
 
     const handleError = useCallback((err: any) => {
@@ -347,11 +344,6 @@ export default function KnowledgeBaseAdmin() {
                         <a href={GUIDE_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
                             <BookOpen className="h-4 w-4" /> Upload guide <ExternalLink className="h-3 w-3" />
                         </a>
-                        {user && !user.admin && (
-                            <button onClick={() => setChangingPassword(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50">
-                                <KeyRound className="h-4 w-4" /> Change password
-                            </button>
-                        )}
                         <button onClick={logout} className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50">
                             <LogOut className="h-4 w-4" /> Sign out
                         </button>
@@ -370,7 +362,6 @@ export default function KnowledgeBaseAdmin() {
                 </nav>
             </header>
 
-            {changingPassword && <ChangePassword onClose={() => setChangingPassword(false)} />}
             {wizard && unit && (
                 <UploadWizard
                     unit={unit}
