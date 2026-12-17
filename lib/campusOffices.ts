@@ -76,3 +76,124 @@ export function campusChoices(language: unknown): string[] {
     if (language === "zh") return ["金宝校区", "双溪龙校区"];
     return ["Kampar Campus", "Sungai Long Campus"];
 }
+
+// ---------- which campus the student means ----------
+
+export type Campus = "kampar" | "sungai-long";
+export const CAMPUS_NAME: Record<Campus, string> = { kampar: "Kampar", "sungai-long": "Sungai Long" };
+
+/**
+ * The campus a piece of text points to, or null when it names none or both.
+ * Campus names (EN / BM / 中文) and room codes: Sungai Long blocks are K plus
+ * a letter ("KB104"), Kampar blocks a single letter ("D101", "N003"). Pure.
+ */
+export function campusFromText(text: string): Campus | null {
+    const t = String(text || "");
+    const sl = /\b(sungai\s*long|sg\.?\s*long|bandar\s+sungai\s+long|kajang|cheras)\b|双溪龙|\bK[A-L]-?\d{3}\b/i.test(t);
+    const kp = /\b(kampar|perak)\b|金宝|\b[A-HJ-NP]-?\d{3}\b/.test(t) || /\bkampar\b/i.test(t);
+    if (sl && !kp) return "sungai-long";
+    if (kp && !sl) return "kampar";
+    return null;
+}
+
+/** Turns of the chat so far: [{ role: "user" | "model", parts: [{ text }] }]. */
+type HistoryTurn = { role?: string; parts?: { text?: string }[] };
+
+/**
+ * The campus to answer for: named in this question, else the latest campus the
+ * student named earlier in this chat, else their saved campus setting. Only
+ * the student's own messages count (both-campus answers name both). Pure.
+ */
+export function resolveCampus(params: { message: string; history?: HistoryTurn[]; preference?: unknown }): { campus: Campus | null; from: "question" | "chat" | "setting" | null } {
+    const now = campusFromText(params.message);
+    if (now) return { campus: now, from: "question" };
+    const turns = Array.isArray(params.history) ? params.history : [];
+    for (let i = turns.length - 1; i >= 0; i--) {
+        if (turns[i]?.role !== "user") continue;
+        const c = campusFromText((turns[i].parts || []).map((p) => p?.text || "").join(" "));
+        if (c) return { campus: c, from: "chat" };
+    }
+    const pref = String(params.preference || "");
+    if (pref === "kampar" || pref === "sungai-long") return { campus: pref, from: "setting" };
+    return { campus: null, from: null };
+}
+
+/**
+ * Makes the office choice match the campus. Offices that exist once per campus
+ * (DSA, DGS, DEF, DSS, CFS): with a known campus, use that campus's office
+ * (and drop the other campus's copy); with no campus, never guess one: answer
+ * from both. Other offices are left as they are. Pure.
+ */
+export function applyCampusGuard(
+    route: { agentId: string; secondaryAgentId?: string | null },
+    campus: Campus | null
+): { agentId: string; secondaryAgentId: string | null } {
+    const primaryFamily = campusFamily(route.agentId);
+    const secondary = route.secondaryAgentId || null;
+    const secondaryFamily = secondary ? campusFamily(secondary) : null;
+    const forCampus = (id: string) => {
+        const fam = campusFamily(id);
+        return fam && campus ? `${fam}-${campus}` : id;
+    };
+    if (campus) {
+        const agentId = forCampus(route.agentId);
+        const sec = secondary ? forCampus(secondary) : null;
+        return { agentId, secondaryAgentId: sec && sec !== agentId ? sec : null };
+    }
+    if (!primaryFamily) return { agentId: route.agentId, secondaryAgentId: secondary };
+    // Already both campuses of the same office: keep.
+    if (secondaryFamily === primaryFamily) return { agentId: `${primaryFamily}-kampar`, secondaryAgentId: `${primaryFamily}-sungai-long` };
+    // One campus picked without any campus given: answer from both instead.
+    // (A second office of another department is dropped: both campuses matter more.)
+    return { agentId: `${primaryFamily}-kampar`, secondaryAgentId: `${primaryFamily}-sungai-long` };
+}
+
+/** Answer rule when the campus is known (replaces CAMPUS_LABEL_RULE). */
+export function knownCampusRule(campus: Campus, from: "question" | "chat" | "setting"): string {
+    const name = CAMPUS_NAME[campus];
+    const other = CAMPUS_NAME[campus === "kampar" ? "sungai-long" : "kampar"];
+    const why = from === "setting" ? "the student set their campus to" : from === "chat" ? "earlier in this chat the student said they mean" : "the student asked about";
+    return `
+CAMPUS RULE: UTAR has two campuses; ${why} ${name}.
+- Give the ${name} campus details (places, offices, hours, contacts). Say "${name}" where it helps, e.g. "Main Library (${name})".
+- Do not add ${other} details unless the student asks, and never present a ${other} detail as the ${name} one.
+- If you only have the ${other} detail for something, say so and give the ${name} office contact instead.
+`;
+}
+
+const CAMPUS_PHONE: Record<Campus, string> = { kampar: "05-468 8888", "sungai-long": "03-9086 0288" };
+const CAMPUS_TEL: Record<Campus, string> = { kampar: "tel:+6054688888", "sungai-long": "tel:+60390860288" };
+const KAMPAR_RE = /\bkampar\b|金宝/i;
+const SUNGAI_LONG_RE = /\bsungai\s*long\b|\bsg\.?\s*long\b|双溪龙/i;
+
+/**
+ * Both campuses were searched but the answer names only one (often the other
+ * campus's documents had nothing). Adds one line for the missing campus with
+ * its office's website and the campus phone number, so a student of that campus
+ * is never left with only the other campus's details. Pure.
+ */
+export function addMissingCampusLine(
+    text: string,
+    offices: Record<Campus, { name: string; website?: string }>,
+    language: unknown
+): string {
+    const t = String(text || "");
+    const hasK = KAMPAR_RE.test(t);
+    const hasS = SUNGAI_LONG_RE.test(t);
+    if (hasK === hasS) return t; // both named, or neither (a campus-neutral answer)
+    const missing: Campus = hasK ? "sungai-long" : "kampar";
+    const office = offices[missing];
+    const lang = language === "ms" || language === "zh" ? language : (t.match(/[一-鿿]/g) || []).length > 20 ? "zh" : "en";
+    const officeRef = office.website ? `[${office.name}](${office.website})` : office.name;
+    const phone = `[${CAMPUS_PHONE[missing]}](${CAMPUS_TEL[missing]})`;
+    const campusName = lang === "zh" ? (missing === "kampar" ? "金宝校区" : "双溪龙校区") : lang === "ms" ? `Kampus ${CAMPUS_NAME[missing]}` : `${CAMPUS_NAME[missing]} campus`;
+    const line =
+        lang === "zh"
+            ? `**${campusName}：** 以上是另一个校区的资料。${campusName}的同学请联系 ${officeRef}，或致电 ${phone}。`
+            : lang === "ms"
+              ? `**${campusName}:** Maklumat di atas adalah untuk kampus yang satu lagi. Pelajar ${campusName} boleh menghubungi ${officeRef} atau telefon ${phone}.`
+              : `**${campusName}:** The details above are for the other campus. If you're at ${CAMPUS_NAME[missing]}, contact ${officeRef} or call ${phone}.`;
+    // Before the links section if there is one, else at the end.
+    const at = t.search(/\n#{2,3}\s*🔗/);
+    return at >= 0 ? `${t.slice(0, at).trimEnd()}\n\n${line}\n${t.slice(at)}` : `${t.trimEnd()}\n\n${line}`;
+}
