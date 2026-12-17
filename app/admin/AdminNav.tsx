@@ -12,7 +12,7 @@ export default function AdminNav() {
         { href: "/admin/upload", label: "All departments' documents", icon: FolderOpen },
     ];
     return (
-        <div className="border-b border-zinc-800 bg-zinc-900 text-sm text-zinc-300">
+        <div className="border-b border-utar-blue bg-utar-navy text-sm text-zinc-300">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 py-1.5">
                 <span className="mr-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">UTARCHAT admin</span>
                 {items.map(({ href, label, icon: Icon }) => {
