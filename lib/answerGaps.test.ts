@@ -96,6 +96,8 @@ test("reference markers are removed, links kept", async () => {
     const { stripCitationMarkers } = await import("./answerGaps.ts");
     assert.equal(stripCitationMarkers("Submit the form [4.3, 5.1]. Phone bookings are not accepted [4.3]."), "Submit the form. Phone bookings are not accepted.");
     assert.equal(stripCitationMarkers("See [2](https://utar.edu.my) and step [1]"), "See [2](https://utar.edu.my) and step");
+    assert.equal(stripCitationMarkers("Website: [DGS](https://dgs.kpr.utar.edu.my/) [- Destination]"), "Website: [DGS](https://dgs.kpr.utar.edu.my/)");
+    assert.equal(stripCitationMarkers("- [Form](https://x.y/a.pdf)"), "- [Form](https://x.y/a.pdf)");
 });
 
 test("the Next step label follows the answer's language", async () => {
@@ -103,4 +105,19 @@ test("the Next step label follows the answer's language", async () => {
     assert.match(localiseNextStep("大学借用拍摄器材通常需要通过所属学院或实验室进行申请，请向学院办公室查询具体的表格与审批流程。\n\n**Next step:** 请前往学院办公室。"), /\*\*下一步：\*\* 请前往/);
     assert.match(localiseNextStep("Pelajar boleh memohon melalui DSA dan sila rujuk pensyarah anda untuk pengesahan atau bantuan yang lain.\n\n**Next step:** Rujuk DSA."), /\*\*Langkah seterusnya:\*\* Rujuk/);
     assert.match(localiseNextStep("Submit the booking form to DGS.\n\n**Next step:** Visit the DGS office."), /\*\*Next step:\*\* Visit/);
+});
+
+test("official links go into one section, never two", async () => {
+    const { mergeOfficialLinks } = await import("./answerGaps.ts");
+    const fegt = { title: "FEGT", uri: "https://fegt.utar.edu.my/" };
+    const cv = { title: "utar.edu.my", uri: "http://www2.utar.edu.my/cv/index.jsp?cv=x" };
+    assert.equal(mergeOfficialLinks("Answer.", [fegt]), "Answer.\n\n### 🔗 Official Links\n\n- [FEGT](https://fegt.utar.edu.my/)");
+    const own = "Answer.\n\n### 🔗 Official Links\n- [FEGT Official Website](https://fegt.utar.edu.my/)";
+    const out = mergeOfficialLinks(own, [fegt, cv]);
+    assert.equal((out.match(/Official Links/g) || []).length, 1);
+    assert.equal((out.match(/fegt\.utar/g) || []).length, 1, "a link already listed is not added again");
+    assert.match(out, /cv=x/);
+    const twice = "Answer.\n\n### 🔗 Official Links\n- [A](https://a.utar.edu.my/)\n### 🔗 Official Links\n- [B](https://b.utar.edu.my/)";
+    assert.equal((mergeOfficialLinks(twice, []).match(/Official Links/g) || []).length, 1);
+    assert.equal(mergeOfficialLinks("Answer.\n\n### 🔗 Official Links\n- [A](https://a.utar.edu.my/)\n\n**Next step:** go", [cv]).split("Official Links")[1].includes("cv=x"), true);
 });
