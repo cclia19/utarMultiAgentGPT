@@ -25,7 +25,8 @@ export interface AbuseStore {
     lookup(params: { clientKey: string; ipHash: string; repeatWindowSec: number }): Promise<{ blocked: boolean; lastFingerprint: string | null; lastAgeSec: number | null }>;
     /** Adds one to each counter atomically; returns the new counts in the same order. */
     hit(counters: CounterHit[]): Promise<number[]>;
-    spendToday(malaysiaDay: string): Promise<SpendToday>;
+    /** Spend today for the live site (production) or for all testing (local + preview) together. */
+    spendToday(malaysiaDay: string, live?: boolean): Promise<SpendToday>;
     rememberMessage(clientKey: string, fingerprint: string): Promise<void>;
     /** True the first time an alert kind is claimed for the day (so each alert is sent once). */
     claimAlert(malaysiaDay: string, kind: string): Promise<boolean>;
@@ -129,7 +130,7 @@ class NeonAbuseStore implements AbuseStore {
         return counters.map((c) => byKey.get(`${c.key}|${c.window}`) ?? Number.MAX_SAFE_INTEGER);
     }
 
-    async spendToday(malaysiaDay: string) {
+    async spendToday(malaysiaDay: string, live = true) {
         const [row] = await this.sql`
             SELECT
                 coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
@@ -140,7 +141,8 @@ class NeonAbuseStore implements AbuseStore {
                        OR (status = 'started' AND created_at < now() - interval '90 seconds')
                 )::int AS unfinished
             FROM chat_events
-            WHERE created_at >= (${malaysiaDay}::date::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')`;
+            WHERE created_at >= (${malaysiaDay}::date::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')
+              AND (env = 'production') = ${live}`;
         return {
             inputTokens: Number(row?.input_tokens ?? 0),
             outputTokens: Number(row?.output_tokens ?? 0),
@@ -200,7 +202,7 @@ export class MemoryAbuseStore implements AbuseStore {
         });
     }
 
-    async spendToday() {
+    async spendToday(_malaysiaDay?: string, _live?: boolean) {
         this.check();
         return this.spend;
     }

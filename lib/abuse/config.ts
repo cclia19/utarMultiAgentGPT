@@ -30,6 +30,8 @@ export type AbuseLimits = {
     ipPerMinute: number;
     ipPerDay: number;
     dailyBudgetRm: number;
+    /** Separate cap for local and preview testing, so tests never pause the live chatbot. */
+    testDailyBudgetRm: number;
     alertAtFraction: number;
     inputRmPerMTok: number;
     outputRmPerMTok: number;
@@ -54,6 +56,7 @@ export function abuseLimits(): AbuseLimits {
         ipPerMinute: num("RATE_IP_PER_MIN", 20),
         ipPerDay: num("RATE_IP_PER_DAY", 300),
         dailyBudgetRm: num("DAILY_BUDGET_RM", 10),
+        testDailyBudgetRm: num("TEST_DAILY_BUDGET_RM", 10),
         alertAtFraction: num("BUDGET_ALERT_FRACTION", 0.8),
         // Gemini 2.5 Flash list price (USD 0.30 in / 2.50 out per million tokens) at RM4.70 per USD,
         // the same conservative rate as scripts/prelaunch-check.mjs. Thinking tokens bill as output.

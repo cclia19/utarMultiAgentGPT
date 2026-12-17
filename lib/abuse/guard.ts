@@ -12,6 +12,11 @@ import {
 } from "./checks.ts";
 import type { AbuseStore } from "./store.ts";
 
+/** The live site has its own budget; local and preview testing share a separate one. */
+function isLive(): boolean {
+    return (process.env.VERCEL_ENV || "development") === "production";
+}
+
 /**
  * Runs the abuse layers in order and stops at the first that fails, before
  * any Gemini call:
@@ -72,7 +77,7 @@ export function resetBudgetCache() {
 
 async function todaysSpendRm(store: AbuseStore, limits: AbuseLimits, day: string, now: number): Promise<number> {
     if (budgetCache && budgetCache.day === day && now - budgetCache.at < BUDGET_CACHE_MS) return budgetCache.costRm;
-    const usage = await store.spendToday(day);
+    const usage = await store.spendToday(day, isLive());
     const costRm = estimateCostRm(usage, limits);
     budgetCache = { day, at: now, costRm };
     return costRm;
@@ -131,9 +136,10 @@ export async function runGuards(params: {
         if (clientMin > limits.clientPerMinute) return refuse("rate_minute", `browser ${clientMin}/${limits.clientPerMinute} per min`);
         if (ipMin > limits.ipPerMinute) return refuse("rate_minute", `ip ${ipMin}/${limits.ipPerMinute} per min`);
 
-        // Layer 5: daily budget breaker (estimated from logged tokens, all environments: one shared key).
+        // Layer 5: daily budget breaker (estimated from logged tokens). The live site counts only live
+        // questions, so testing can never pause it; local and preview testing have their own cap.
         const spendRm = await todaysSpendRm(store, limits, day, now.getTime());
-        const budget = limits.dailyBudgetRm;
+        const budget = isLive() ? limits.dailyBudgetRm : limits.testDailyBudgetRm;
         if (budget > 0 && spendRm >= budget) {
             if (await store.claimAlert(day, "budget_100")) {
                 alerts.push({

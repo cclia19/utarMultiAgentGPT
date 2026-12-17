@@ -281,3 +281,34 @@ test("every refusal has a short polite message in EN, BM and 中文", () => {
     assert.equal(payload.blocked, "rate_minute");
     assert.equal("selectedAgentId" in payload, false, "the page keeps the conversation's agent");
 });
+
+test("guard: testing has its own budget and never counts against the live site", async () => {
+    const saved = process.env.VERCEL_ENV;
+    try {
+        class Spy extends MemoryAbuseStore {
+            asked: boolean[] = [];
+            async spendToday(day?: string, live = true) {
+                this.asked.push(live);
+                return super.spendToday(day, live);
+            }
+        }
+        // Local testing has spent RM11.75: over its own RM10 cap, so testing pauses...
+        process.env.VERCEL_ENV = "development";
+        resetBudgetCache();
+        const local = new Spy();
+        local.spend = { inputTokens: 0, outputTokens: 1_000_000, webSearchCalls: 0, unfinished: 0 };
+        assert.equal((await runGuards({ body: { message: "test question", sessionId: browser }, ipHash: "iphash1", store: local, limits: { ...limits, testDailyBudgetRm: 10 }, now: NOW }) as any).reason, "budget");
+        assert.deepEqual(local.asked, [false], "testing reads the testing spend");
+        // ...while the live site reads only live spend.
+        process.env.VERCEL_ENV = "production";
+        resetBudgetCache();
+        const live = new Spy();
+        live.spend = { inputTokens: 0, outputTokens: 10_000, webSearchCalls: 0, unfinished: 0 };
+        assert.equal((await runGuards({ body: { message: "student question", sessionId: browser }, ipHash: "iphash1", store: live, limits, now: NOW })).ok, true);
+        assert.deepEqual(live.asked, [true], "the live site reads only live spend");
+    } finally {
+        if (saved === undefined) delete process.env.VERCEL_ENV;
+        else process.env.VERCEL_ENV = saved;
+        resetBudgetCache();
+    }
+});
