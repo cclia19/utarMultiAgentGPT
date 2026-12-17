@@ -40,6 +40,8 @@ export type Strings = {
     helpful: string;
     report: string;
     /** Chat page controls: new chat, copy, try again, jump to latest, edit, sources. */
+    /** "My campus" switch in the chat header; answers follow it when the question names no campus. */
+    campus: { label: string; both: string; kampar: string; sungaiLong: string; sungaiLongShort: string };
     ui: {
         newChat: string;
         newChatStarted: string;
@@ -132,6 +134,7 @@ export const STRINGS: Record<Lang, Strings> = {
             generalWeb: "Searching the web",
             reasoning: "Answering",
         },
+        campus: { label: "My campus", both: "Both campuses", kampar: "Kampar", sungaiLong: "Sungai Long", sungaiLongShort: "Sg Long" },
         ui: {
             newChat: "New chat",
             newChatStarted: "New chat started",
@@ -227,6 +230,7 @@ export const STRINGS: Record<Lang, Strings> = {
             generalWeb: "Mencari di web",
             reasoning: "Menjawab",
         },
+        campus: { label: "Kampus saya", both: "Kedua-dua kampus", kampar: "Kampar", sungaiLong: "Sungai Long", sungaiLongShort: "Sg Long" },
         ui: {
             newChat: "Perbualan baharu",
             newChatStarted: "Perbualan baharu dimulakan",
@@ -322,6 +326,7 @@ export const STRINGS: Record<Lang, Strings> = {
             generalWeb: "正在搜索网络",
             reasoning: "正在回答",
         },
+        campus: { label: "我的校区", both: "两个校区", kampar: "金宝", sungaiLong: "双溪龙", sungaiLongShort: "双溪龙" },
         ui: {
             newChat: "新对话",
             newChatStarted: "已开始新对话",

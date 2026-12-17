@@ -5,7 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import AnswerBody from "./AnswerBody";
 import AgentBadge from "./AgentBadge";
 import ThinkingLine, { type ThinkingStep } from "./ThinkingLine";
-import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, Loader2, Pencil, RotateCcw, SquarePen, ThumbsUp, ThumbsDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, Loader2, MapPin, Pencil, RotateCcw, SquarePen, ThumbsUp, ThumbsDown } from "lucide-react";
 import html2canvas from "html2canvas";
 import WelcomeSplash from "./WelcomeSplash";
 import Mascot, { type MascotMood } from "./Mascot";
@@ -13,6 +13,8 @@ import FeedbackModal from "./FeedbackModal";
 import { LANGS, STRINGS, defaultLang, type Lang } from "@/lib/i18n";
 
 const LANG_KEY = "utarchat_lang";
+const CAMPUS_KEY = "utarchat_campus";
+type CampusChoice = "" | "kampar" | "sungai-long";
 
 // Anonymous per-browser ID for usage stats (no login). Random, holds no personal data.
 const SESSION_KEY = "utarchat_anon_id";
@@ -241,6 +243,25 @@ export default function ChatClient() {
         setLang(l);
         try {
             localStorage.setItem(LANG_KEY, l);
+        } catch {
+            // not remembered; fine
+        }
+    };
+    // My campus: Kampar / Sungai Long / both (not set). Answers follow it when a question names no campus.
+    const [campus, setCampus] = useState<CampusChoice>("");
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(CAMPUS_KEY);
+            if (saved === "kampar" || saved === "sungai-long") setCampus(saved);
+        } catch {
+            // not remembered; fine
+        }
+    }, []);
+    const chooseCampus = (c: CampusChoice) => {
+        setCampus(c);
+        try {
+            if (c) localStorage.setItem(CAMPUS_KEY, c);
+            else localStorage.removeItem(CAMPUS_KEY);
         } catch {
             // not remembered; fine
         }
@@ -619,6 +640,7 @@ export default function ChatClient() {
                     contextSummary,
                     sessionId: getAnonymousSessionId(),
                     language: lang,
+                    campus,
                     stream: true,
                 }),
             });
@@ -796,6 +818,31 @@ export default function ChatClient() {
                         >
                             <SquarePen className="h-[18px] w-[18px]" />
                         </button>
+                        {/* Campus switch: a native select over a compact pill (icon only on phones until a campus is set) */}
+                        <label
+                            title={t.campus.label}
+                            className={`relative flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-xs font-medium ring-1 ring-inset transition-colors focus-within:ring-2 focus-within:ring-indigo-400 ${
+                                campus
+                                    ? "bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:ring-indigo-400/30"
+                                    : "bg-zinc-900/5 text-zinc-600 ring-zinc-900/5 dark:bg-white/10 dark:text-zinc-300 dark:ring-white/10"
+                            }`}
+                        >
+                            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            <span aria-hidden className={campus ? "" : "hidden sm:inline"}>
+                                <span className="sm:hidden">{campus === "kampar" ? t.campus.kampar : campus ? t.campus.sungaiLongShort : ""}</span>
+                                <span className="hidden sm:inline">{campus === "kampar" ? t.campus.kampar : campus ? t.campus.sungaiLong : t.campus.both}</span>
+                            </span>
+                            <select
+                                aria-label={t.campus.label}
+                                value={campus}
+                                onChange={(e) => chooseCampus(e.target.value as CampusChoice)}
+                                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                            >
+                                <option value="">{t.campus.both}</option>
+                                <option value="kampar">{t.campus.kampar}</option>
+                                <option value="sungai-long">{t.campus.sungaiLong}</option>
+                            </select>
+                        </label>
                         {/* Language switch */}
                         <div role="radiogroup" aria-label="Language" className="flex rounded-full bg-zinc-900/5 p-0.5 ring-1 ring-inset ring-zinc-900/5 dark:bg-white/10 dark:ring-white/10">
                             {LANGS.map((l) => (

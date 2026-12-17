@@ -16,7 +16,7 @@ import { detectAgentFromText } from "@/lib/routing";
 import { looksLikeFactualQuestion, CASUAL_INTENT_CATEGORIES } from "@/lib/factualQuestion";
 import { trySmallTalkReply, tryGreetingReply, AVO_DADDY_REPLY } from "@/lib/smallTalk";
 import { tryBusScheduleReply } from "@/lib/busSchedule";
-import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, campusFamily, campusChoices, isCampusQuestion } from "@/lib/campusOffices";
+import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, addMissingCampusLine, applyCampusGuard, campusFamily, campusChoices, isCampusQuestion, knownCampusRule, resolveCampus } from "@/lib/campusOffices";
 import { formatLiveEvidence, isInternshipQuestion, livePagesFor } from "@/lib/livePages";
 import { malaysiaDay } from "@/lib/abuse/checks";
 import { dropRepeatedAnswer } from "@/lib/repeatedAnswer";
@@ -3110,6 +3110,10 @@ async function handleChat(
             sink?.status("analyzing", "Analyzing your question...");
         }
 
+        // Which campus the student means: this question, earlier in the chat, or their campus setting.
+        const campusInfo = resolveCampus({ message: rawMessage, history, preference: body?.campus });
+        const campusRule = campusInfo.campus ? knownCampusRule(campusInfo.campus, campusInfo.from!) : CAMPUS_LABEL_RULE;
+
         const enrichedMessage = enrichWithLastResolvedTopic(
             rawMessage,
             lastResolvedTopic
@@ -3219,7 +3223,7 @@ async function handleChat(
             const text = await generateGeneralWebAnswer({
                 message: resolvedMessage,
                 history,
-                extraRules: CAMPUS_LABEL_RULE + FOLLOW_UPS_RULE + chosenLanguageRule,
+                extraRules: campusRule + FOLLOW_UPS_RULE + chosenLanguageRule,
             });
             return NextResponse.json({
                 text,
@@ -3262,6 +3266,18 @@ async function handleChat(
         // UTAR STRIDE25 questions: the organisers' FAQ is in the General store.
         if (mentionsStride25(rawMessage) || mentionsStride25(resolvedMessage)) {
             Object.assign(routerResult, { agentId: "general", secondaryAgentId: null, needsClarification: false });
+        }
+        // Per-campus offices (DSA, DGS, DEF, DSS, CFS): use the student's campus, or
+        // both campuses when it is not known. Never let the router guess one.
+        {
+            const guarded = applyCampusGuard(routerResult, campusInfo.campus);
+            if (guarded.agentId !== routerResult.agentId || (guarded.secondaryAgentId || null) !== (routerResult.secondaryAgentId || null)) {
+                console.log(`[campus] ${routerResult.agentId}${routerResult.secondaryAgentId ? "+" + routerResult.secondaryAgentId : ""} -> ${guarded.agentId}${guarded.secondaryAgentId ? "+" + guarded.secondaryAgentId : ""} (campus: ${campusInfo.campus ?? "unknown"}, from ${campusInfo.from ?? "-"})`);
+                Object.assign(routerResult, guarded);
+            }
+            if (campusInfo.campus && routerResult.needsClarification && isCampusQuestion(routerResult.clarificationQuestion || "")) {
+                Object.assign(routerResult, { needsClarification: false, clarificationQuestion: "" });
+            }
         }
 
         const selectedAgent = getAgentById(routerResult.agentId);
@@ -3401,7 +3417,7 @@ async function handleChat(
         const answerRules =
             correctionInstruction +
             (calendarQuestion ? buildCalendarFormatInstruction() : "") +
-            (bothCampuses ? BOTH_CAMPUSES_RULE : CAMPUS_LABEL_RULE) +
+            (bothCampuses ? BOTH_CAMPUSES_RULE : campusRule) +
             ANSWER_DIRECTLY_RULE +
             DIRECT_LINKS_RULE +
             contactRule(getOrgUnitById(selectedAgent.id)) +
@@ -3859,7 +3875,17 @@ LANGUAGE RULE:
         }
 
         const rawFileText = fileResponse ? extractResponseText(fileResponse) : "";
-        const fileText = finalClean(rawFileText);
+        // Both campuses searched but only one named: add the other campus's office and phone.
+        const fileText = bothCampuses
+            ? addMissingCampusLine(
+                  finalClean(rawFileText),
+                  {
+                      kampar: getOrgUnitById(`${campusFamily(selectedAgent.id)}-kampar`),
+                      "sungai-long": getOrgUnitById(`${campusFamily(selectedAgent.id)}-sungai-long`),
+                  },
+                  body?.language
+              )
+            : finalClean(rawFileText);
         const fileCitations = fileResponse ? extractCitations(fileResponse) : [];
 
         const isGeneralBusQuery = /bus|shuttle|transit|schedule|timetable/i.test(effectiveMessage) && selectedAgent.id === "dgs-kampar";
