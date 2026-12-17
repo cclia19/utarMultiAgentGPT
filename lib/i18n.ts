@@ -118,7 +118,7 @@ export const STRINGS: Record<Lang, Strings> = {
         answeredBy: "Answered by",
         followUpsTitle: "Ask next",
         waitingFor: "Waiting for your reply about:",
-        sources: { fileSearch: "UTAR knowledge base", webFallback: "Official UTAR web", staffDirectory: "Staff directory", officialSchedule: "Official schedule" },
+        sources: { fileSearch: "UTAR knowledge base", pinned: "UTAR knowledge base", webFallback: "Official UTAR web", staffDirectory: "Staff directory", officialSchedule: "Official schedule" },
         stages: {
             analyzing: "Understanding your question",
             followUp: "Following up with {office}",
@@ -213,7 +213,7 @@ export const STRINGS: Record<Lang, Strings> = {
         answeredBy: "Dijawab oleh",
         followUpsTitle: "Tanya seterusnya",
         waitingFor: "Menunggu jawapan anda tentang:",
-        sources: { fileSearch: "Pangkalan pengetahuan UTAR", webFallback: "Laman rasmi UTAR", staffDirectory: "Direktori staf", officialSchedule: "Jadual rasmi" },
+        sources: { fileSearch: "Pangkalan pengetahuan UTAR", pinned: "Pangkalan pengetahuan UTAR", webFallback: "Laman rasmi UTAR", staffDirectory: "Direktori staf", officialSchedule: "Jadual rasmi" },
         stages: {
             analyzing: "Memahami soalan anda",
             followUp: "Menyambung dengan {office}",
@@ -308,7 +308,7 @@ export const STRINGS: Record<Lang, Strings> = {
         answeredBy: "回答来自",
         followUpsTitle: "接着问",
         waitingFor: "等待你补充：",
-        sources: { fileSearch: "UTAR 知识库", webFallback: "UTAR 官方网站", staffDirectory: "职员名录", officialSchedule: "官方时间表" },
+        sources: { fileSearch: "UTAR 知识库", pinned: "UTAR 知识库", webFallback: "UTAR 官方网站", staffDirectory: "职员名录", officialSchedule: "官方时间表" },
         stages: {
             analyzing: "理解你的问题",
             followUp: "继续询问 {office}",
