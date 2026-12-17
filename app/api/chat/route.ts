@@ -21,7 +21,7 @@ import { formatLiveEvidence, isInternshipQuestion, livePagesFor } from "@/lib/li
 import { malaysiaDay } from "@/lib/abuse/checks";
 import { dropRepeatedAnswer } from "@/lib/repeatedAnswer";
 import { findPerson } from "@/lib/people";
-import { kbAnswerHasGap, isWeakWebAnswer, ANSWER_DIRECTLY_RULE, VERDICT_FIRST_RULE, isMapsSearchLink, stripSourceTalk, dropOpeningGap } from "@/lib/answerGaps";
+import { kbAnswerHasGap, isToolCallLeak, stripCitationMarkers, localiseNextStep, isWeakWebAnswer, ANSWER_DIRECTLY_RULE, VERDICT_FIRST_RULE, isMapsSearchLink, stripSourceTalk, dropOpeningGap } from "@/lib/answerGaps";
 import { isStudentWorkQuestion, STUDENT_WORK_RULE_EVIDENCE } from "@/lib/utarRules";
 import { isStudentLifeQuestion, CAMPUS_FOOD_FACTS } from "@/lib/studentLife";
 import { normalizeMapsLinks } from "@/lib/mapsLinks";
@@ -129,9 +129,12 @@ APPLICABILITY RULE (who an answer applies to):
  */
 const RESPONSE_STYLE = `
 RESPONSE STYLE (every answer):
-- Open with the direct answer in one or two sentences. No preamble ("Here is...", "Based on the information...") and do not restate the question.
-- Then only the detail that answer needs. Aim for under 150 words; go longer only for step-by-step procedures or when the user asks for everything.
-- Leave out background the user did not ask for (history, related services, expansions); offer it in one line instead if it is useful.
+- Voice: a warm, knowledgeable UTAR senior helping a fellow student or colleague. Friendly and encouraging, never curt or dismissive. Write to "you" in plain words.
+- Open with the direct answer in one or two sentences. A brief friendly touch is welcome when it fits ("Good news!", "Sure!", "Happy to help!"), but no preamble ("Here is...", "Based on the information...") and do not restate the question.
+- Then give the useful details up front: everything in your evidence the person needs to act without asking again. That means the steps, form name or number, where to go (block, room, campus), who to contact (email, phone, hours), deadlines, fees and the link. Add one short practical tip when your evidence has one (e.g. book early, what to bring).
+- Length follows the question. A single fact (a date, a fee, an opening hour, a yes/no) gets a short, warm answer: the exact fact asked for, who it applies to, and the next step, without listing other dates or figures. "How do I…", "what are my options" and "tell me about…" questions get the full detail, usually 120 to 250 words, longer for long procedures. No filler, no repeating yourself, no generic advice that is not from your evidence.
+- Accuracy comes first: being helpful never means adding facts you are unsure of or that are about a different group, level or date.
+- Never leave the person with nothing to do next: when it helps, end by naming the office that can help further, with its contact.
 - Pick the layout that fits the content:
   - Dates, fees or rules that differ by group: one bullet per group, bold label first ("**Undergraduate:** 26 October 2026").
   - How-to or procedure: numbered steps, one action per step, with form names and offices in bold.
@@ -142,10 +145,23 @@ RESPONSE STYLE (every answer):
 - Use a "###" heading only when the answer has two or more distinct parts. Never use "#" or "##".
 - Bold only key facts (dates, amounts, deadlines, form names), never whole sentences.
 - Write dates as "5 October 2026" and times as "7:15 am". Never copy footnote markers (*, ^, #) from tables; say what they mean in words.
-- When there is a clear next step (a deadline, a form, an office to contact), end with one line starting "**Next step:**".
-- Start every "###" heading with one fitting emoji (e.g. "### 📚 Core courses", "### 📞 Contact"). No other emoji in factual answers. Put blank lines between sections.
+- When there is a clear next step (a deadline, a form, an office to contact), end with one line starting "**Next step:**" (in Malay answers "**Langkah seterusnya:**", in Chinese answers "**下一步：**"). You may follow it with one short, warm closing line (e.g. "Happy filming! 🎬", "Good luck with your application! 😊").
+- Start every "###" heading with one fitting emoji (e.g. "### 📚 Core courses", "### 📞 Contact"). Apart from headings, at most one friendly emoji in the opening or closing line. Put blank lines between sections.
 - Specific format rules elsewhere in these instructions (e.g. profile or contact sections) take precedence.
 `;
+
+/**
+ * Intake / calendar questions: the same warm voice, but only the date asked for.
+ * The fuller style above made the model pull in neighbouring dates (orientation
+ * week ending 11 October, the 2027 calendar) and give them as the start date.
+ */
+const RESPONSE_STYLE_DATES = RESPONSE_STYLE.split("\n")
+    .filter((line) => !/^- (Then give the useful details up front|Length follows the question)/.test(line))
+    .join("\n")
+    .replace(
+        "- Accuracy comes first:",
+        "- This is a date question: give exactly the date or dates asked for, who each applies to, and the next step. Do not add other dates, schedules or background.\n- Accuracy comes first:"
+    );
 
 /**
  * Added for intake / trimester-start questions. Calendar tables have one column
@@ -164,6 +180,7 @@ CALENDAR ANSWER FORMAT (intake and trimester start dates). Today's date: ${today
 - Then ONE bullet per programme level, date first, in this order: Postgraduate, Undergraduate, Foundation, then programmes with their own dates (e.g. MBBS, Nursing, Master of Architecture).
   Example: "**Postgraduate:** 5 October 2026". Put campus differences on the same bullet: "**Undergraduate:** 26 October 2026 (Kampar) / 27 October 2026 (Sungai Long)".
 - Calendar tables have one column per intake (February, June, October intake). These are groups of students by when they enrolled, not separate programmes. If all intakes of a level start on the same date, give that date once and say it applies to both new and current students. Split by intake only when the dates differ, and then write "students who enrolled in the June intake", never "June Intake Postgraduate Programme".
+- A start or commencement date is the first day of the trimester (commencement of classes) as stated in the academic calendar. Never give an orientation, registration, bus-schedule or announcement date as the start date; mention orientation separately only if asked.
 - Never copy footnote markers (*, ^, #) from tables. If a footnote changes who a date applies to, say it in words.
 - Leave out later trimesters and "to be confirmed" rows unless the user asked about them.
 - Keep it short: no teaching-week or exam-period breakdown unless asked.
@@ -486,7 +503,8 @@ function getCanonicalLinksForAgent(agentId: string): OfficialLink[] {
     const unit = getOrgUnitById(agentId);
     const unitWebsite = unit.website;
 
-    if (unitWebsite && isOfficialUtarSource(unitWebsite)) {
+    const isHomepage = (u: string) => /^https?:\/\/(www2?\.)?utar\.edu\.my\/?$/i.test(u.trim());
+    if (unitWebsite && isOfficialUtarSource(unitWebsite) && !isHomepage(unitWebsite)) {
         return [
             {
                 title: `${unit.shortLabel || unit.name} Official Website`,
@@ -620,7 +638,7 @@ function finalCleanWebAnswer(
     text: string,
     allowedLinks: OfficialLink[]
 ): string {
-    const cleaned = cleanUserFacingText(text);
+    const cleaned = localiseNextStep(cleanUserFacingText(stripCitationMarkers(text)));
     const allowed = [...allowedLinks, ...verifiedLinks()];
     const markdownSafe = sanitizeMarkdownLinksAgainstAllowed(normalizeMapsLinks(cleaned), allowed);
     const rawSafe = stripRawUnverifiedUrls(markdownSafe, allowed);
@@ -632,7 +650,7 @@ function finalCleanWebAnswer(
 }
 
 function finalClean(text: string): string {
-    const base = normalizeMapsLinks(dropRepeatedAnswer(cleanUserFacingText(text))).replace(/\n{3,}/g, "\n\n").trim();
+    const base = localiseNextStep(normalizeMapsLinks(dropRepeatedAnswer(cleanUserFacingText(stripCitationMarkers(text))))).replace(/\n{3,}/g, "\n\n").trim();
     return linkifyRawUrls(base);
 }
 
@@ -3377,6 +3395,7 @@ async function handleChat(
             : routerResult.rewrittenQuestion || resolvedMessage;
 
         const calendarQuestion = isIntakeOrCalendarQuestion(rawMessage) || isIntakeOrCalendarQuestion(effectiveMessage);
+        const answerStyle = calendarQuestion ? RESPONSE_STYLE_DATES : RESPONSE_STYLE;
         const bothCampuses =
             hasSecondary && campusFamily(selectedAgent.id) !== null && campusFamily(selectedAgent.id) === campusFamily(secondaryAgent!.id);
         const answerRules =
@@ -3599,7 +3618,7 @@ INTERNSHIP / INDUSTRIAL TRAINING RULE:
 - If faculty-specific evidence is missing, say exactly:
   "${NO_KB_ANSWER}"
 ${APPLICABILITY_POLICY}
-${RESPONSE_STYLE}
+${answerStyle}
 LANGUAGE RULE:
 - Always respond in the same language as the user's query or requested language instruction (e.g. Chinese, Malay, Tamil, etc.). For example, if user asks in Chinese or says "respond in Chinese", translate and output the final response in Chinese.
 - If the query is in English or language is not specified, default to English.
@@ -3623,7 +3642,7 @@ CORE BEHAVIOUR:
 
 ${SELECTED_AGENT_EVIDENCE_POLICY}
 
-${RESPONSE_STYLE}
+${answerStyle}
 LANGUAGE RULE:
 - Always respond in the same language as the user's query or requested language instruction (e.g. Chinese, Malay, Tamil, etc.). For example, if user asks in Chinese or says "respond in Chinese", translate and output the final response in Chinese.
 - If the query is in English or language is not specified, default to English.
@@ -3648,7 +3667,7 @@ CORE BEHAVIOUR:
 
 ${SELECTED_AGENT_EVIDENCE_POLICY}
 
-${RESPONSE_STYLE}
+${answerStyle}
 LANGUAGE RULE:
 - Always respond in the same language as the user's query or requested language instruction (e.g. Chinese, Malay, Tamil, etc.). For example, if user asks in Chinese or says "respond in Chinese", translate and output the final response in Chinese.
 - If the query is in English or language is not specified, default to English.
@@ -3851,8 +3870,11 @@ LANGUAGE RULE:
         const kbPartial = succeeded && !rawFileText.includes(NO_KB_ANSWER) && kbAnswerHasGap(fileText);
         if (kbPartial) console.warn("[fileSearch] answer admits a gap, trying web:", JSON.stringify(fileText.slice(0, 160)));
 
+        const leakedToolCall = isToolCallLeak(rawFileText);
+        if (leakedToolCall) console.warn("[fileSearch] model wrote a tool call instead of an answer:", JSON.stringify(rawFileText.slice(0, 120)));
         const fileNotFound =
             !succeeded ||
+            leakedToolCall ||
             fileText.length === 0 ||
             kbPartial ||
             shouldUseWebFallback(rawFileText, effectiveMessage) ||

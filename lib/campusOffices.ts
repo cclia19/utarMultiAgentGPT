@@ -29,7 +29,7 @@ export function campusFamily(agentId: string): string | null {
 }
 
 export function isCampusQuestion(clarification: string): boolean {
-    return /\b(campus|kampar|sungai\s*long)\b/i.test(String(clarification || ""));
+    return /\b(campus|kampus|kampar|sungai\s*long)\b|校区|校园|金宝|双溪龙/i.test(String(clarification || ""));
 }
 
 /**

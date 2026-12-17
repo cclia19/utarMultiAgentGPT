@@ -83,3 +83,24 @@ test("an answer starts with what is true, not with what is missing", async () =>
     // Nothing useful after it: keep it (the gap check and web search rely on it).
     assert.equal(dropOpeningGap("Based on the available information, there are no details on this. Contact DSA."), "Based on the available information, there are no details on this. Contact DSA.");
 });
+
+test("a written-out search call is not an answer", async () => {
+    const { isToolCallLeak } = await import("./answerGaps.ts");
+    assert.equal(isToolCallLeak("sub_task:local_search{query:borrow filming equipment university}"), true);
+    assert.equal(isToolCallLeak("tool_code\nprint(file_search(query='equipment loan'))"), true);
+    assert.equal(isToolCallLeak("You can borrow filming equipment from the Faculty of Creative Industries."), false);
+    assert.equal(isToolCallLeak(""), false);
+});
+
+test("reference markers are removed, links kept", async () => {
+    const { stripCitationMarkers } = await import("./answerGaps.ts");
+    assert.equal(stripCitationMarkers("Submit the form [4.3, 5.1]. Phone bookings are not accepted [4.3]."), "Submit the form. Phone bookings are not accepted.");
+    assert.equal(stripCitationMarkers("See [2](https://utar.edu.my) and step [1]"), "See [2](https://utar.edu.my) and step");
+});
+
+test("the Next step label follows the answer's language", async () => {
+    const { localiseNextStep } = await import("./answerGaps.ts");
+    assert.match(localiseNextStep("大学借用拍摄器材通常需要通过所属学院或实验室进行申请，请向学院办公室查询具体的表格与审批流程。\n\n**Next step:** 请前往学院办公室。"), /\*\*下一步：\*\* 请前往/);
+    assert.match(localiseNextStep("Pelajar boleh memohon melalui DSA dan sila rujuk pensyarah anda untuk pengesahan atau bantuan yang lain.\n\n**Next step:** Rujuk DSA."), /\*\*Langkah seterusnya:\*\* Rujuk/);
+    assert.match(localiseNextStep("Submit the booking form to DGS.\n\n**Next step:** Visit the DGS office."), /\*\*Next step:\*\* Visit/);
+});
