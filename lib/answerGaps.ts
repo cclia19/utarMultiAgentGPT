@@ -119,9 +119,14 @@ export function dropOpeningGap(text: string): string {
     return rest.length >= 120 ? rest : t;
 }
 
-/** Retrieval reference markers the model sometimes copies into the text ("[4.3, 5.1]", "[2]"); not Markdown links. */
+/**
+ * Retrieval reference markers the model sometimes copies into the text ("[4.3, 5.1]", "[2]"),
+ * and form-field fragments copied from a document ("[- Destination]"); never Markdown links.
+ */
 export function stripCitationMarkers(text: string): string {
-    return String(text || "").replace(/[ \t]*\[\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?)*\](?!\()/g, "");
+    return String(text || "")
+        .replace(/[ \t]*\[\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?)*\](?!\()/g, "")
+        .replace(/[ \t]*\[-\s[^\]\n]{1,40}\](?!\()/g, "");
 }
 
 /** "**Next step:**" in the answer's own language (Chinese or Malay answers sometimes keep it in English). */
@@ -134,4 +139,26 @@ export function localiseNextStep(text: string): string {
     const malay = (body.match(/\b(dan|untuk|anda|boleh|dengan|tidak|pelajar|sila|atau|yang)\b/gi) || []).length;
     const label = cjk > 20 && cjk > latinWords ? "**下一步：**" : malay >= 4 ? "**Langkah seterusnya:**" : null;
     return label ? t.replace(/\*\*Next step:?\*\*:?/gi, label) : t;
+}
+
+/**
+ * Adds link lines to the answer's "🔗 Official Links" section, creating it only
+ * when there is none. The model sometimes writes its own section, and adding a
+ * second one showed two "Official Links" headings. Links already there are skipped. Pure.
+ */
+export function mergeOfficialLinks(text: string, links: { title: string; uri: string }[]): string {
+    const t = String(text || "").trim();
+    const heading = /^#{2,3}\s*🔗[^\n]*$/m.exec(t);
+    const fresh = links.filter((l) => !t.includes(`](${l.uri})`));
+    if (!heading) return fresh.length ? `${t}\n\n### 🔗 Official Links\n\n${fresh.map((l) => `- [${l.title}](${l.uri})`).join("\n")}` : t;
+    // The section runs to the next heading or the end.
+    const start = heading.index + heading[0].length;
+    const next = t.slice(start).search(/\n#{1,6}\s/);
+    const end = next >= 0 ? start + next : t.length;
+    // Any later duplicate "Official Links" headings fold into the first.
+    const before = t.slice(0, end).trimEnd();
+    const after = t.slice(end);
+    const extra = after.replace(/\n#{2,3}\s*🔗[^\n]*\n+/g, "\n");
+    const lines = fresh.map((l) => `- [${l.title}](${l.uri})`).join("\n");
+    return `${before}${lines ? `\n${lines}` : ""}${extra}`.trim();
 }

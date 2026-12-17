@@ -18,12 +18,13 @@ import { findPinnedReply } from "@/lib/pinnedServer";
 import { trySmallTalkReply, tryGreetingReply, AVO_DADDY_REPLY } from "@/lib/smallTalk";
 import { PERIODS as BUS_PERIODS, isBusScheduleQuestion, pickPeriod as pickBusPeriod, tryBusScheduleReply } from "@/lib/busSchedule";
 import { busDataReminder, fetchLiveBusPdfs } from "@/lib/busLive";
+import { searchHintsFor } from "@/lib/searchHints";
 import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, addMissingCampusLine, applyCampusGuard, campusFamily, campusChoices, isCampusQuestion, knownCampusRule, resolveCampus } from "@/lib/campusOffices";
 import { formatLiveEvidence, isInternshipQuestion, livePagesFor } from "@/lib/livePages";
 import { malaysiaDay } from "@/lib/abuse/checks";
 import { dropRepeatedAnswer } from "@/lib/repeatedAnswer";
 import { findPerson } from "@/lib/people";
-import { kbAnswerHasGap, isToolCallLeak, stripCitationMarkers, localiseNextStep, isWeakWebAnswer, ANSWER_DIRECTLY_RULE, VERDICT_FIRST_RULE, isMapsSearchLink, stripSourceTalk, dropOpeningGap } from "@/lib/answerGaps";
+import { kbAnswerHasGap, isToolCallLeak, stripCitationMarkers, localiseNextStep, isWeakWebAnswer, ANSWER_DIRECTLY_RULE, VERDICT_FIRST_RULE, isMapsSearchLink, stripSourceTalk, dropOpeningGap, mergeOfficialLinks } from "@/lib/answerGaps";
 import { isStudentWorkQuestion, STUDENT_WORK_RULE_EVIDENCE } from "@/lib/utarRules";
 import { isStudentLifeQuestion, CAMPUS_FOOD_FACTS } from "@/lib/studentLife";
 import { normalizeMapsLinks } from "@/lib/mapsLinks";
@@ -606,16 +607,7 @@ function appendOfficialLinks(text: string, links: OfficialLink[]): string {
         .slice(0, 6);
 
     if (!cleanLinks.length) return text;
-
-    const linkBlock = cleanLinks
-        .map((link) => `- [${link.title}](${link.uri})`)
-        .join("\n");
-
-    return `${text.trim()}
-
-### 🔗 Official Links
-
-${linkBlock}`;
+    return mergeOfficialLinks(text, cleanLinks);
 }
 
 function linkifyRawUrls(text: string): string {
@@ -1488,7 +1480,10 @@ Search intent:
 This asks what a programme teaches. Search the programme structure / course list for the programme named (headings such as "Course Code", "Core", "Specialisation Modules", "Field Electives", "Free Modules"), not only the programme overview or entry requirements. Answer by listing the relevant courses by name and course code, grouped as the source groups them.
 `;
     }
-    if (!isProfileQuestion(message)) return message;
+    if (!isProfileQuestion(message)) {
+        const hints = searchHintsFor(message);
+        return hints.length ? `User question:\n${message}\n\nSearch hint:\n${hints.join("\n")}\n` : message;
+    }
 
     const possibleName = extractPossiblePersonName(message);
 
@@ -1940,6 +1935,7 @@ SOURCE RULES:
 - Prefer official UTAR sources first (utar.edu.my subdomains, rgo.utar.edu.my, news.utar.edu.my, and official UTAR staff directories).
 - Do not use other universities for UTAR-specific answers.
 - Do not invent emails, phone numbers, office locations, portals, supervisors, or links.
+- Do not invent deadlines, lead times ("1 month ahead"), fees, quotas, form numbers or approval steps. Give a number or a step only when a source you found states it; otherwise tell the user to confirm it with the office.
 - Do not mention internal limitations, search snippets, filtering, grounding API, or source rejection.
 - If exact official wording is unavailable for misconduct/complaint questions, still give safe, practical guidance without claiming exact policy text.
 - Do not name the holder of any UTAR position (President, Vice President, Registrar, Dean, Deputy Dean, HOD, Director). Position holders are resolved from the official staff directory elsewhere. If asked, say the detail should be confirmed via the official UTAR Staff Directory.
