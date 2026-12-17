@@ -346,7 +346,8 @@ export default function ChatClient() {
                     backgroundColor: dark ? "#09090b" : "#ffffff",
                     logging: false,
                 });
-                screenshotBase64 = canvas.toDataURL("image/png");
+                // JPEG keeps one answer to ~100-400 KB (PNG was often several MB).
+                screenshotBase64 = canvas.toDataURL("image/jpeg", 0.8);
                 document.body.removeChild(wrapper);
             }
         } catch (err) {
@@ -1166,6 +1167,7 @@ export default function ChatClient() {
                 sourceMode={feedbackModal.sourceMode}
                 citations={feedbackModal.citations}
                 screenshotBase64={feedbackModal.screenshotBase64}
+                sessionId={getAnonymousSessionId()}
                 onSubmitSuccess={() => {
                     if (feedbackModal.msgIndex !== undefined) {
                         setFeedbackGiven((prev) => ({
