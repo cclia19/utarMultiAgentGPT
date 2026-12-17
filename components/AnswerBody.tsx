@@ -82,12 +82,12 @@ function Markdown({ text }: { text: string }) {
 type Section = { title: string; body: string };
 
 // "**Next step:** ..." becomes a callout.
-const NEXT_STEP = /^\s*\*\*Next step:?\*\*:?/im;
+const NEXT_STEP = /^\s*\*\*(Next step|Langkah seterusnya|下一步)\s*[:：]?\*\*\s*[:：]?/im;
 
 export function splitAnswer(text: string): { intro: string; sections: Section[]; links: { label: string; href: string }[] } {
     const withCallout = hideFollowUpLine(String(text || ""))
         .split("\n")
-        .map((line) => (NEXT_STEP.test(line) ? `> ${line.trim().replace(/^\*\*Next step:?\*\*:?/i, "➡️ **Next step:**")}` : line))
+        .map((line) => (NEXT_STEP.test(line) ? `> ${line.trim().replace(/^\*\*(Next step|Langkah seterusnya|下一步)\s*[:：]?\*\*\s*[:：]?/i, (_m, label) => `➡️ **${label}${label === "下一步" ? "：" : ":"}**`)}` : line))
         .join("\n");
 
     const parts = withCallout.split(/^#{2,3}\s+/m);

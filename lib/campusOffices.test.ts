@@ -69,3 +69,14 @@ test("venue, hall and vehicle bookings belong to DGS, repairs to DEF", () => {
     assert.deepEqual(ask("how to book the box van"), ["dgs-kampar", "dgs-sungai-long"]);
     assert.deepEqual(ask("the aircon in my classroom is broken"), ["def-kampar", "def-sungai-long"]);
 });
+
+test("a campus question in Chinese or Malay also answers from both campus offices", async () => {
+    const { isCampusQuestion } = await import("./campusOffices.ts");
+    assert.equal(isCampusQuestion("请问您是哪一个校园（金宝或双溪龙）的学生或教职员？"), true);
+    assert.equal(isCampusQuestion("Kampus mana, Kampar atau Sungai Long?"), true);
+    assert.equal(isCampusQuestion("请问您是哪个学院的？"), false);
+    assert.deepEqual(
+        bothCampusOffices({ agentId: "dgs-kampar", needsClarification: true, clarificationQuestion: "请问您是哪一个校园（金宝或双溪龙）的学生？", message: "我们怎样借用大学的拍摄器材？" }),
+        ["dgs-kampar", "dgs-sungai-long"]
+    );
+});

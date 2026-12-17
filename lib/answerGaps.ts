@@ -47,6 +47,21 @@ export function kbAnswerHasGap(text: string): boolean {
     return (admitsMissingAnswer(text) && String(text || "").trim().length < GAP_FALLBACK_MAX_CHARS) || onlyRedirects(text);
 }
 
+/**
+ * The model sometimes writes out an internal search call instead of answering,
+ * e.g. "sub_task:local_search{query:borrow filming equipment university}" or
+ * "tool_code print(file_search(...))". That is not an answer: treat it as none.
+ */
+export function isToolCallLeak(text: string): boolean {
+    const t = String(text || "").trim();
+    if (!t || t.length > 400) return false;
+    return (
+        /^(sub_task|tool_code|tool_call|function_call|default_api)\b/i.test(t) ||
+        /^[a-z_]+:[a-z_]+\s*\{[^}]*\}\s*$/i.test(t) ||
+        /\b(local_search|file_search|google_search|web_search|retrieval)\s*[({]/i.test(t)
+    );
+}
+
 /** For every answer: solve the question; a document or map is extra, never the answer. */
 export const ANSWER_DIRECTLY_RULE = `
 ANSWER DIRECTLY: Solve the question with the details in your evidence (block, floor and room; steps; names and contacts; dates; amounts). Never answer only by telling the user to refer to a handbook section, website or document; you may mention one after the actual answer.
@@ -102,4 +117,21 @@ export function dropOpeningGap(text: string): string {
     if (!m) return t;
     const rest = t.slice(m[0].length).trim();
     return rest.length >= 120 ? rest : t;
+}
+
+/** Retrieval reference markers the model sometimes copies into the text ("[4.3, 5.1]", "[2]"); not Markdown links. */
+export function stripCitationMarkers(text: string): string {
+    return String(text || "").replace(/[ \t]*\[\d+(?:\.\d+)?(?:\s*,\s*\d+(?:\.\d+)?)*\](?!\()/g, "");
+}
+
+/** "**Next step:**" in the answer's own language (Chinese or Malay answers sometimes keep it in English). */
+export function localiseNextStep(text: string): string {
+    const t = String(text || "");
+    if (!/\*\*Next step:?\*\*:?/i.test(t)) return t;
+    const body = t.replace(/\[[^\]]*\]\([^)]*\)|https?:\/\/\S+/g, "");
+    const cjk = (body.match(/[一-鿿]/g) || []).length;
+    const latinWords = (body.match(/[A-Za-z]{2,}/g) || []).length;
+    const malay = (body.match(/\b(dan|untuk|anda|boleh|dengan|tidak|pelajar|sila|atau|yang)\b/gi) || []).length;
+    const label = cjk > 20 && cjk > latinWords ? "**下一步：**" : malay >= 4 ? "**Langkah seterusnya:**" : null;
+    return label ? t.replace(/\*\*Next step:?\*\*:?/gi, label) : t;
 }

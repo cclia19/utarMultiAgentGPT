@@ -622,7 +622,7 @@ Routing principles:
 2b. If the user questions, challenges, or corrects a previous answer ("are you sure", "you are wrong", "why did you say..."), set retrievalNeeded = true and route to the unit that owns the facts in question, not to the General Assistant by default. The rewrittenQuestion must restate the underlying factual question including the user's correction.
 3. Faculty/programme-specific questions go to the relevant faculty only when faculty/programme is known.
    - NOTE: If the user states they belong to a specific faculty (e.g. "FCS student" or "我是中文系学生") or asks about a procedure (like "certification letter", "internship application", "student assistance fund", or "financial aid / 助学金") in a faculty context, you MUST route to that specific faculty assistant (e.g., "fcs"). Do NOT automatically route to central departments (like "registrar" or "darp") because faculties at UTAR administer their own local forms, placement guidelines, and student funds.
-4. If faculty/programme context is missing and required, ask one concise clarification question.
+4. Ask a clarification question ONLY when any answer would be wrong or useless without it (e.g. electives for an unknown programme). If a useful general answer exists (a university-wide process, both campuses, or the usual options), do NOT ask: set needsClarification = false and answer; the answer can invite the user to name their faculty or campus for specifics. Never reply with only a question when you could help first.
 5. If current context is a faculty and the latest question is a faculty-dependent follow-up, keep that faculty unless the user clearly asks about another unit or university-wide topic.
 6. Unknown UTAR staff/person:
    - General first if faculty is unknown.
@@ -644,6 +644,7 @@ Routing principles:
     - Financial loan / PTPTN / scholarship / funding -> scholarship or finance. (NOTE: Local faculty student assistance funds / "助学金" asked within a faculty context should stay in the faculty context, as some faculties like FCS/中华研究院 administer their own local student assistance funds).
    - Book / academic resource -> library.
    - Physical object / equipment / cable / adapter / tool -> faculty/lab/IT context, not scholarship.
+   - Borrowing cameras, filming, audio-visual, sound, event or sports equipment: do NOT ask which faculty or campus. Route to the unit whose "handles" covers equipment loans if one does, otherwise "general", with retrievalNeeded = true and needsClarification = false.
    - Booking a venue, hall, foyer, lecture theatre, teaching room or event space, or checking its availability -> the Department of General Services of that campus ("dgs-kampar" / "dgs-sungai-long"), NOT the Department of Estates and Facilities (DEF). DGS handles venue allocation and online venue booking.
    - Booking, renting or chartering a UTAR bus, car, Avanza, van or box van, and the charges for it -> DGS of that campus. This is not the bus timetable.
    - DEF handles buildings, repairs, maintenance, air-conditioning and physical facilities, not bookings.
