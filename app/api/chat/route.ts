@@ -16,7 +16,8 @@ import { detectAgentFromText } from "@/lib/routing";
 import { looksLikeFactualQuestion, CASUAL_INTENT_CATEGORIES } from "@/lib/factualQuestion";
 import { findPinnedReply } from "@/lib/pinnedServer";
 import { trySmallTalkReply, tryGreetingReply, AVO_DADDY_REPLY } from "@/lib/smallTalk";
-import { tryBusScheduleReply } from "@/lib/busSchedule";
+import { PERIODS as BUS_PERIODS, isBusScheduleQuestion, pickPeriod as pickBusPeriod, tryBusScheduleReply } from "@/lib/busSchedule";
+import { busDataReminder, fetchLiveBusPdfs } from "@/lib/busLive";
 import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, addMissingCampusLine, applyCampusGuard, campusFamily, campusChoices, isCampusQuestion, knownCampusRule, resolveCampus } from "@/lib/campusOffices";
 import { formatLiveEvidence, isInternshipQuestion, livePagesFor } from "@/lib/livePages";
 import { malaysiaDay } from "@/lib/abuse/checks";
@@ -3078,6 +3079,21 @@ export async function POST(req: NextRequest) {
     return new Response(stream, { headers: NDJSON_HEADERS });
 }
 
+// Once a day per server instance (and once a day overall when the limit store is up),
+// email the dev team when the stored Kampar bus timetables are about to run out.
+let busReminderDay = "";
+function remindIfBusDataEnding(now: Date) {
+    const reminder = busDataReminder(now);
+    const day = malaysiaDay(now);
+    if (!reminder || busReminderDay === day) return;
+    busReminderDay = day;
+    after(async () => {
+        const store = getAbuseStore();
+        const first = store ? await store.claimAlert(day, "bus_timetables").catch(() => true) : true;
+        if (first) await sendAlert(reminder.subject, reminder.text);
+    });
+}
+
 async function handleChat(
     body: any,
     sink: StreamSink | null = null,
@@ -3122,7 +3138,14 @@ async function handleChat(
 
         // Kampar bus timetables come from data, not Gemini: Gemini blocks most
         // answers that reproduce the timetable PDFs (see lib/busSchedule.ts).
-        const busReply = tryHandleVulgarity(rawMessage) ? null : tryBusScheduleReply(rawMessage, history);
+        // When the stored timetables have run out, link today's PDF from the DGS page instead.
+        let busReply: string | null = null;
+        if (!tryHandleVulgarity(rawMessage) && isBusScheduleQuestion(rawMessage, history)) {
+            const now = new Date();
+            const live = pickBusPeriod(now) ? null : await fetchLiveBusPdfs();
+            busReply = tryBusScheduleReply(rawMessage, history, now, BUS_PERIODS, live);
+            remindIfBusDataEnding(now);
+        }
         if (busReply) {
             const busAgent = getAgentById("dgs-kampar");
             return NextResponse.json({
