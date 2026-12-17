@@ -14,6 +14,7 @@ import { unitHandles } from "@/lib/unitResponsibilities";
 import { answerBody } from "@/lib/answerLint";
 import { detectAgentFromText } from "@/lib/routing";
 import { looksLikeFactualQuestion, CASUAL_INTENT_CATEGORIES } from "@/lib/factualQuestion";
+import { findPinnedReply } from "@/lib/pinnedServer";
 import { trySmallTalkReply, tryGreetingReply, AVO_DADDY_REPLY } from "@/lib/smallTalk";
 import { tryBusScheduleReply } from "@/lib/busSchedule";
 import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, addMissingCampusLine, applyCampusGuard, campusFamily, campusChoices, isCampusQuestion, knownCampusRule, resolveCampus } from "@/lib/campusOffices";
@@ -3134,6 +3135,34 @@ async function handleChat(
                 needsClarification: false,
                 pendingQuestion: null,
                 lastResolvedTopic,
+                routeType: "admin_specific",
+            });
+        }
+
+        // Pinned answers: fixed replies the admin approved at /admin/pinned (e.g. the launch demo).
+        // Shown like a normal answer: the office is "checked", then the text types out.
+        const pinned = tryHandleVulgarity(rawMessage) ? null : await findPinnedReply(rawMessage, body?.language);
+        if (pinned) {
+            const agent = getAgentById(pinned.answer.agentId) || getAgentById("general");
+            if (sink) {
+                sink.status("searching", `Searching ${agent.label}...`, { agentId: agent.id, agentLabel: agent.label });
+                await new Promise((r) => setTimeout(r, 1200));
+                const pieces = pinned.text.match(/\S+\s*/g) || [pinned.text];
+                for (let i = 0; i < pieces.length; i += 3) {
+                    sink.text(pieces.slice(i, i + 3).join(""));
+                    await new Promise((r) => setTimeout(r, 35));
+                }
+            }
+            return NextResponse.json({
+                text: pinned.text,
+                citations: [],
+                sourceMode: "pinned",
+                storeDisplayName: "",
+                selectedAgentId: agent.id,
+                selectedAgentLabel: agent.label,
+                needsClarification: false,
+                pendingQuestion: null,
+                lastResolvedTopic: pinned.answer.title,
                 routeType: "admin_specific",
             });
         }

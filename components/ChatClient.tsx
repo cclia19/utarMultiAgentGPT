@@ -51,7 +51,7 @@ interface Message {
     thought?: string;
     isStreaming?: boolean;
     citations?: string[];
-    sourceMode?: "fileSearch" | "webFallback" | "generalWeb" | "staffDirectory" | "officialSchedule" | "none";
+    sourceMode?: "fileSearch" | "pinned" | "webFallback" | "generalWeb" | "staffDirectory" | "officialSchedule" | "none";
     storeDisplayName?: string;
     selectedAgentId?: AgentId;
     selectedAgentLabel?: string;

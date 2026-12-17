@@ -1,15 +1,16 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { BarChart3, FolderOpen, Users } from "lucide-react";
+import { BarChart3, FolderOpen, Pin, Users } from "lucide-react";
 
-/** The admin's menu: usage dashboard, department accounts, all departments' documents. */
+/** The admin's menu: usage dashboard, department accounts, all departments' documents, pinned answers. */
 export default function AdminNav() {
     const path = usePathname() ?? "";
     const items = [
         { href: "/admin/analytics", label: "Usage dashboard", icon: BarChart3 },
         { href: "/admin/accounts", label: "Department accounts", icon: Users },
         { href: "/admin/upload", label: "All departments' documents", icon: FolderOpen },
+        { href: "/admin/pinned", label: "Pinned answers", icon: Pin },
     ];
     return (
         <div className="border-b border-utar-blue bg-utar-navy text-sm text-zinc-300">
