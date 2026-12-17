@@ -14,7 +14,7 @@ const days = Math.max(1, Number(process.argv[2]) || 7);
 const env = fs.readFileSync(new URL("../.env.local", import.meta.url), "utf8");
 const url = /^DATABASE_URL="?([^"\n]+)"?/m.exec(env)?.[1];
 if (!url) throw new Error("DATABASE_URL not found in .env.local");
-const sql = postgres(url, { ssl: "require", max: 1, prepare: false });
+const sql = postgres(url, { ssl: "require", max: 1, prepare: false, onnotice: () => {} });
 const store = new PostgresFeedbackStore(sql);
 
 const since = Date.now() - days * 86_400_000;

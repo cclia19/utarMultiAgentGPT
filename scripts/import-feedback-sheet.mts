@@ -104,7 +104,7 @@ if (!apply) {
 const env = fs.readFileSync(new URL("../.env.local", import.meta.url), "utf8");
 const url = /^DATABASE_URL="?([^"\n]+)"?/m.exec(env)?.[1];
 if (!url) throw new Error("DATABASE_URL not found in .env.local");
-const sql = postgres(url, { ssl: "require", max: 1, prepare: false });
+const sql = postgres(url, { ssl: "require", max: 1, prepare: false, onnotice: () => {} });
 const added = await new PostgresFeedbackStore(sql).importRows(out);
 console.log(`Imported ${added} new rows (${out.length - added} were already there).`);
 await sql.end();
