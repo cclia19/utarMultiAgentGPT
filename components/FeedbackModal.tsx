@@ -15,6 +15,7 @@ interface FeedbackModalProps {
     sourceMode?: string;
     citations?: string[];
     screenshotBase64?: string;
+    sessionId?: string;
     onSubmitSuccess?: () => void;
 }
 
@@ -30,16 +31,19 @@ export default function FeedbackModal({
     sourceMode = "none",
     citations = [],
     screenshotBase64 = "",
+    sessionId = "",
     onSubmitSuccess,
 }: FeedbackModalProps) {
     const [comment, setComment] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const [error, setError] = useState("");
 
     if (!isOpen) return null;
 
     const handleSubmit = async () => {
         setIsSubmitting(true);
+        setError("");
         try {
             const payload = {
                 userQuery,
@@ -52,6 +56,7 @@ export default function FeedbackModal({
                 rating,
                 comment: comment.trim(),
                 screenshotBase64,
+                sessionId,
             };
 
             const res = await fetch("/api/feedback", {
@@ -68,9 +73,13 @@ export default function FeedbackModal({
                     if (onSubmitSuccess) onSubmitSuccess();
                     onClose();
                 }, 1200);
+            } else {
+                const data = await res.json().catch(() => ({}));
+                setError(data.error || "Sorry, your feedback could not be sent. Please try again later.");
             }
         } catch (error) {
             console.error("Failed to submit feedback:", error);
+            setError("Sorry, your feedback could not be sent. Please check your connection and try again.");
         } finally {
             setIsSubmitting(false);
         }
@@ -181,9 +190,12 @@ export default function FeedbackModal({
                                             : "What was inaccurate or missing?"
                                     }
                                     rows={3}
+                                    maxLength={2000}
                                     className="w-full text-xs p-3 rounded-xl border border-zinc-200 outline-none focus:border-zinc-400 transition-colors resize-none placeholder:text-zinc-400 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-100"
                                 />
                             </div>
+
+                            {error && <p className="text-xs text-amber-700 dark:text-amber-400">{error}</p>}
 
                             {/* Submit Button */}
                             <button
