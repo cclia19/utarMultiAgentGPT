@@ -99,7 +99,7 @@ export const STRINGS: Record<Lang, Strings> = {
         startersTitle: "Try asking",
         featured: { emoji: "🏃", text: "Tell me more about UTAR STRIDE25", badge: "New" },
         starters: [
-            { emoji: "📅", text: "When does the October 2026 trimester start?" },
+            { emoji: "📅", text: "When does the {trimester} trimester start?" },
             { emoji: "🚌", text: "Bus to Westlake Homes" },
             { emoji: "📝", text: "How do I apply for a supplementary exam?" },
             { emoji: "💰", text: "How much is the Computer Science fee?" },
@@ -195,7 +195,7 @@ export const STRINGS: Record<Lang, Strings> = {
         startersTitle: "Cuba tanya",
         featured: { emoji: "🏃", text: "Ceritakan tentang UTAR STRIDE25", badge: "Baharu" },
         starters: [
-            { emoji: "📅", text: "Bila trimester Oktober 2026 bermula?" },
+            { emoji: "📅", text: "Bila trimester {trimester} bermula?" },
             { emoji: "🚌", text: "Bas ke Westlake Homes" },
             { emoji: "📝", text: "Bagaimana memohon peperiksaan tambahan?" },
             { emoji: "💰", text: "Berapa yuran Sains Komputer?" },
@@ -291,7 +291,7 @@ export const STRINGS: Record<Lang, Strings> = {
         startersTitle: "试试问",
         featured: { emoji: "🏃", text: "介绍一下 UTAR STRIDE25", badge: "新" },
         starters: [
-            { emoji: "📅", text: "2026年10月学期什么时候开始？" },
+            { emoji: "📅", text: "{trimester}学期什么时候开始？" },
             { emoji: "🚌", text: "去 Westlake Homes 的校车" },
             { emoji: "📝", text: "怎样申请补考？" },
             { emoji: "💰", text: "计算机科学的学费是多少？" },

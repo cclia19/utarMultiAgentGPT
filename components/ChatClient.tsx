@@ -11,6 +11,7 @@ import WelcomeSplash from "./WelcomeSplash";
 import Mascot, { type MascotMood } from "./Mascot";
 import FeedbackModal from "./FeedbackModal";
 import { LANGS, STRINGS, defaultLang, type Lang } from "@/lib/i18n";
+import { fillTrimester } from "@/lib/trimesterStarter";
 
 const LANG_KEY = "utarchat_lang";
 const CAMPUS_KEY = "utarchat_campus";
@@ -437,9 +438,9 @@ export default function ChatClient() {
     }, []);
 
     // Starter questions: 6 picked at random from the language's pool on each visit.
-    const [starters, setStarters] = useState(() => t.starters.slice(0, STARTERS_SHOWN));
+    const [starters, setStarters] = useState(() => fillTrimester(t.starters, lang).slice(0, STARTERS_SHOWN));
     useEffect(() => {
-        setStarters(pickStarters(STRINGS[lang].starters, STARTERS_SHOWN));
+        setStarters(pickStarters(fillTrimester(STRINGS[lang].starters, lang), STARTERS_SHOWN));
     }, [lang]);
 
     // Keep the chat across a refresh, for this tab only.
@@ -500,7 +501,7 @@ export default function ChatClient() {
         setContextSummary("");
         setFeedbackGiven({});
         setInput("");
-        setStarters(pickStarters(t.starters, STARTERS_SHOWN));
+        setStarters(pickStarters(fillTrimester(t.starters, lang), STARTERS_SHOWN));
         scrollRef.current?.scrollTo({ top: 0 });
         showToast(t.ui.newChatStarted, {
             label: t.ui.undo,
