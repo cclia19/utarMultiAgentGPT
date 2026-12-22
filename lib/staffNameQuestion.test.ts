@@ -22,6 +22,11 @@ test("not a person's name: null", () => {
 test("a staff field question with the unit after the name keeps both", async () => {
     const { staffNameQuery } = await import("./staffNameQuestion.ts");
     assert.deepEqual(staffNameQuery("what is the extension number of Dr Wei of FED?"), { name: "Wei", unit: "FED" });
+    // Real feedback (10 Dec): person first, then the field, after "what is".
+    assert.deepEqual(staffNameQuery("what is Dr Wei  from FED extension number?"), { name: "Wei", unit: "FED" });
+    assert.deepEqual(staffNameQuery("May I know Ms Yee from Confucius Institute's email"), { name: "Yee", unit: "Confucius Institute" });
+    assert.equal(staffNameQuery("what is the fee for computer science"), null);
+    assert.equal(staffNameQuery("what is the bus schedule to westlake"), null);
     assert.deepEqual(staffNameQuery("What's the office phone number of Ms Yip Li Bing from DGS Kampar?"), { name: "Yip Li Bing", unit: "DGS Kampar" });
     assert.deepEqual(staffNameQuery("Dr Wei Chooi Yi extension"), { name: "Wei Chooi Yi", unit: null });
     // A short name alone matches too many people.

@@ -55,6 +55,10 @@ export function staffNameQuery(question: string): { name: string; unit: string |
     const zh = q.match(/^([一-鿿]{2,4})(?:是谁|是誰)[?？]?$/);
     if (zh) return { name: zh[1], unit: null };
 
+    // "What is Dr Wei from FED extension number?", "May I know Ms Tan's email": drop the
+    // lead-in so the person-first patterns below still match.
+    const LEAD = /^(?:what\s+is|what's|whats|may\s+i\s+(?:know|have)|can\s+i\s+(?:know|have|get)|give\s+me|i\s+need|i\s+want)\s+(?:the\s+)?/i;
+
     const FIELD = "(?:email|e-mail|contact(?:\\s+(?:number|no\\.?|details?))?|(?:office\\s+)?(?:phone|telephone|tel)(?:\\s+(?:number|no\\.?))?|(?:office\\s+)?(?:extension|ext\\.?)(?:\\s+(?:number|no\\.?))?|office|position|title|role|job)";
     const patterns = [
         /^(?:who\s+is|who's|whos|who\s+was|tell\s+me\s+about|siapa(?:kah)?)\s+(.+?)\s*\??$/i,
@@ -64,14 +68,15 @@ export function staffNameQuery(question: string): { name: string; unit: string |
         /^((?:prof|professor|dr|ts|ir|mr|ms|mrs|mdm|madam|puan|encik|en|cik)\.?\s+.+?)\s+(?:office\s+)?(?:email|e-mail|extension|ext\.?|phone|telephone|contact)(?:\s+(?:number|no\.?|details?))?\s*\??$/i,
         /^(.+?)'s\s+(?:office\s+)?(?:email|e-mail|contact|phone|telephone|extension|ext|office|position|title|role|job)\b/i,
     ];
+    const tries = [q, q.replace(LEAD, "")];
     for (const re of patterns) {
-        const m = q.match(re);
+        const m = tries.map((t) => t.match(re)).find(Boolean);
         if (!m) continue;
         // "Dr Wei of FED", "Ms Tan from DSA", "Mr Lim at DGS Kampar"
         const split = m[1].match(/^(.+?)\s+(?:of|from|in|at)\s+(?:the\s+)?(.+?)$/i);
         if (split) {
             const name = clean(split[1], true);
-            if (name) return { name, unit: split[2].replace(/[?!.,;:]+$/g, "").trim() };
+            if (name) return { name, unit: split[2].replace(/[?!.,;:]+$/g, "").replace(/'s$/i, "").trim() };
         }
         const name = clean(m[1]);
         return name ? { name, unit: null } : null;

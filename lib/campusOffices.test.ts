@@ -132,9 +132,9 @@ test("a both-campus answer that names one campus gets a line for the other", asy
     };
     const kOnly = "The counselling centre at the Kampar campus is in Block C.\n\n**Next step:** Walk in.\n\n### 🔗 Official Links\n- [DSA](https://dsa.kpr.utar.edu.my/)";
     const out = addMissingCampusLine(kOnly, offices, "en");
-    assert.match(out, /\*\*Sungai Long campus:\*\* The details above are for the other campus\. If you're at Sungai Long, contact \[Department of Student Affairs \(Sungai Long Campus\)\]\(https:\/\/dsa\.sl\.utar\.edu\.my\/\) or call \[03-9086 0288\]/);
+    assert.match(out, /\*\*Sungai Long campus:\*\* The details above are for Kampar campus\. If you're at Sungai Long, contact \[Department of Student Affairs \(Sungai Long Campus\)\]\(https:\/\/dsa\.sl\.utar\.edu\.my\/\) or call \[03-9086 0288\]/);
     assert.ok(out.indexOf("Sungai Long campus:") < out.indexOf("### 🔗"), "added before the links");
-    assert.match(addMissingCampusLine("双溪龙校区的辅导中心在KA楼。", offices, "zh"), /\*\*金宝校区：\*\*.*05-468 8888/);
+    assert.match(addMissingCampusLine("双溪龙校区的辅导中心在KA楼。", offices, "zh"), /\*\*金宝校区：\*\* 以上是双溪龙校区的资料.*05-468 8888/);
     assert.match(addMissingCampusLine("Pusat kaunseling di kampus Sungai Long.", offices, "ms"), /\*\*Kampus Kampar:\*\*/);
     // Both campuses named, or none: unchanged.
     const both = "### Kampar campus\nBlock C\n### Sungai Long campus\nBlock KA";

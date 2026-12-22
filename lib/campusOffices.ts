@@ -182,6 +182,8 @@ export function addMissingCampusLine(
     const hasS = SUNGAI_LONG_RE.test(t);
     if (hasK === hasS) return t; // both named, or neither (a campus-neutral answer)
     const missing: Campus = hasK ? "sungai-long" : "kampar";
+    const shown: Campus = hasK ? "kampar" : "sungai-long";
+    const shownZh = shown === "kampar" ? "金宝校区" : "双溪龙校区";
     const office = offices[missing];
     const lang = language === "ms" || language === "zh" ? language : (t.match(/[一-鿿]/g) || []).length > 20 ? "zh" : "en";
     const officeRef = office.website ? `[${office.name}](${office.website})` : office.name;
@@ -189,10 +191,10 @@ export function addMissingCampusLine(
     const campusName = lang === "zh" ? (missing === "kampar" ? "金宝校区" : "双溪龙校区") : lang === "ms" ? `Kampus ${CAMPUS_NAME[missing]}` : `${CAMPUS_NAME[missing]} campus`;
     const line =
         lang === "zh"
-            ? `**${campusName}：** 以上是另一个校区的资料。${campusName}的同学请联系 ${officeRef}，或致电 ${phone}。`
+            ? `**${campusName}：** 以上是${shownZh}的资料。${campusName}的同学请联系 ${officeRef}，或致电 ${phone}。`
             : lang === "ms"
-              ? `**${campusName}:** Maklumat di atas adalah untuk kampus yang satu lagi. Pelajar ${campusName} boleh menghubungi ${officeRef} atau telefon ${phone}.`
-              : `**${campusName}:** The details above are for the other campus. If you're at ${CAMPUS_NAME[missing]}, contact ${officeRef} or call ${phone}.`;
+              ? `**${campusName}:** Maklumat di atas adalah untuk Kampus ${CAMPUS_NAME[shown]}. Pelajar ${campusName} boleh menghubungi ${officeRef} atau telefon ${phone}.`
+              : `**${campusName}:** The details above are for ${CAMPUS_NAME[shown]} campus. If you're at ${CAMPUS_NAME[missing]}, contact ${officeRef} or call ${phone}.`;
     // Before the links section if there is one, else at the end.
     const at = t.search(/\n#{2,3}\s*🔗/);
     return at >= 0 ? `${t.slice(0, at).trimEnd()}\n\n${line}\n${t.slice(at)}` : `${t.trimEnd()}\n\n${line}`;
