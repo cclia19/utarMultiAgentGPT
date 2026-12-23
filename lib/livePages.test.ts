@@ -41,3 +41,10 @@ test("accommodation questions read the official accommodation pages", async () =
     }
     assert.ok(!livePagesFor("when is the exam").some((p: any) => p.id === "accommodation"));
 });
+
+test("Sungai Long bus and Open Day questions read their official pages", () => {
+    for (const q of ["show me sg long bus schedule", "Is there a bus service at Sungai Long campus?", "bus to MRT Bukit Dukung"]) assert.deepEqual(ids(q), ["sungai-long-bus"], q);
+    assert.deepEqual(ids("rent a bus from Sungai Long"), []);
+    assert.deepEqual(ids("bus to Westlake"), []);
+    for (const q of ["when is UTAR open day", "What events are happening around UTAR in January?"]) assert.deepEqual(ids(q), ["open-day"], q);
+});

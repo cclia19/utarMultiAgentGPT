@@ -6,6 +6,7 @@ import {
   throwIfProviderUnavailable,
 } from "./analytics/metrics.ts";
 import { withChatCallLimits } from "./abuse/callLimits.ts";
+import { withMomentaryRetry } from "./geminiRetry.ts";
 
 if (!process.env.GEMINI_API_KEY) {
   throw new Error("Missing GEMINI_API_KEY in environment variables");
@@ -26,7 +27,7 @@ ai.models.generateContent = (async (rawParams: any) => {
   const params = withChatCallLimits(rawParams);
   const m = recordGeminiCall(params);
   try {
-    const response = await originalGenerateContent(params);
+    const response = await withMomentaryRetry(() => originalGenerateContent(params));
     recordUsage(m, (response as any)?.usageMetadata);
     return response;
   } catch (error) {
@@ -41,7 +42,7 @@ ai.models.generateContentStream = (async (rawParams: any) => {
   const m = recordGeminiCall(params);
   let stream: AsyncGenerator<any>;
   try {
-    stream = (await originalGenerateContentStream(params)) as any;
+    stream = (await withMomentaryRetry(() => originalGenerateContentStream(params))) as any;
   } catch (error) {
     recordGeminiError(m, error);
     throw error;

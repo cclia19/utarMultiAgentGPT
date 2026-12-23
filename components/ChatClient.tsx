@@ -12,6 +12,7 @@ import Mascot, { type MascotMood } from "./Mascot";
 import FeedbackModal from "./FeedbackModal";
 import { LANGS, STRINGS, defaultLang, type Lang } from "@/lib/i18n";
 import { fillTrimester } from "@/lib/trimesterStarter";
+import { stride25Phase } from "@/lib/stride25";
 
 const LANG_KEY = "utarchat_lang";
 const CAMPUS_KEY = "utarchat_campus";
@@ -378,6 +379,16 @@ export default function ChatClient() {
     const scrollToBottom = useCallback((smooth = true) => {
         bottomRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "end" });
     }, []);
+    // A finished answer is read from its start: put the student's question at
+    // the top, with the answer below it. Short answers simply end at the bottom.
+    const scrollToAnswer = useCallback((questionIndex: number) => {
+        const el = scrollRef.current;
+        const question = document.getElementById(`msg-container-${questionIndex}`);
+        if (!el || !question) return;
+        const top = el.scrollTop + question.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    }, []);
 
     // Follow new messages only while the student is at the bottom (or just sent
     // something). Reading an earlier answer is never interrupted: a "jump to
@@ -394,6 +405,10 @@ export default function ChatClient() {
         setShowJump(!atBottom);
         if (atBottom) setHasNew(false);
     }, []);
+    // Scrolling by hand means the student is reading: stop following.
+    const stopFollowing = () => {
+        followNextRef.current = false;
+    };
     const jumpToLatest = () => {
         followNextRef.current = true;
         setHasNew(false);
@@ -404,18 +419,24 @@ export default function ChatClient() {
         // The welcome screen stays at the top; scroll only once a chat starts.
         if (!(messages.length > 1 || loading)) return;
         if (atBottomRef.current || followNextRef.current) {
-            scrollToBottom();
-            followNextRef.current = false;
+            const last = messages.length - 1;
+            const answered = !loading && messages[last]?.role === "model" && messages[last - 1]?.role === "user" && last > 1;
+            if (answered) scrollToAnswer(last - 1);
+            else scrollToBottom();
+            // Keep following until the answer is in, even if this scroll is still moving.
+            if (!loading) followNextRef.current = false;
         } else if (messages[messages.length - 1]?.role === "model") {
             setHasNew(true);
         }
-    }, [messages, loading, thinking, scrollToBottom]);
+    }, [messages, loading, thinking, scrollToBottom, scrollToAnswer]);
 
     // Phone keyboards shrink the visual viewport: keep the latest answer in view.
     useEffect(() => {
         const vv = window.visualViewport;
         if (!vv) return;
-        const onResize = () => scrollToBottom(false);
+        const onResize = () => {
+            if (atBottomRef.current) scrollToBottom(false);
+        };
         vv.addEventListener("resize", onResize);
         return () => vv.removeEventListener("resize", onResize);
     }, [scrollToBottom]);
@@ -798,11 +819,11 @@ export default function ChatClient() {
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <p className="text-[15px] font-semibold tracking-tight">UTARCHAT</p>
-                                <span className="rounded-full bg-zinc-900/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 ring-1 ring-inset ring-zinc-900/10 dark:bg-white/10 dark:text-zinc-400 dark:ring-white/10">
+                                <span className="hidden rounded-full bg-zinc-900/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase min-[440px]:inline tracking-wider text-zinc-500 ring-1 ring-inset ring-zinc-900/10 dark:bg-white/10 dark:text-zinc-400 dark:ring-white/10">
                                     Beta
                                 </span>
                             </div>
-                            <p className="line-clamp-2 text-xs leading-snug text-zinc-500 dark:text-zinc-400">{t.tagline}</p>
+                            <p className="hidden truncate text-xs leading-snug text-zinc-500 min-[440px]:block dark:text-zinc-400">{t.tagline}</p>
                         </div>
                     </div>
 
@@ -868,7 +889,7 @@ export default function ChatClient() {
                 </div>
             </header>
 
-            <main ref={scrollRef} onScroll={onMainScroll} className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+            <main ref={scrollRef} onScroll={onMainScroll} onWheel={stopFollowing} onTouchMove={stopFollowing} className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
                 <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6">
                     {showWelcome && (
                         <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="pt-10 text-center sm:pt-14">
@@ -881,7 +902,7 @@ export default function ChatClient() {
                             <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">{t.greetingBody}</p>
 
                             <p className="mt-8 text-xs font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{t.startersTitle}</p>
-                            {t.featured && (
+                            {t.featured && stride25Phase() !== "over" && (
                                 <motion.button
                                     onClick={() => handleSend(t.featured!.text)}
                                     initial={{ opacity: 0, y: 8 }}

@@ -667,6 +667,20 @@ const STOP_KEYWORDS: [RegExp, Stop][] = [
 
 const ROMAN: Record<string, string> = { "1": "I", i: "I", "2": "II", ii: "II", "3": "III", iii: "III" };
 
+/**
+ * True when a student known to be at Sungai Long (campus setting or earlier in
+ * the chat) asks about "the bus" without naming a Kampar stop, so the Kampar
+ * timetable would be the wrong answer.
+ */
+export function meansSungaiLongBus(message: string, history: any[], campus: string | null): boolean {
+    if (campus !== "sungai-long") return false;
+    const text = normalize(message);
+    if (/\b(kampar|kpr)\b/.test(text) || STOP_KEYWORDS.some(([re]) => re.test(text))) return false;
+    const last = [...(Array.isArray(history) ? history : [])].reverse().find((h) => h?.role === "model" || h?.role === "assistant");
+    const lastText = String(last?.parts?.map((p: any) => p?.text || "").join(" ") || "");
+    return BUS_WORD.test(text) && !lastText.includes("Kampar campus bus");
+}
+
 /** A bus-timetable question about the Kampar campus. */
 export function isBusScheduleQuestion(message: string, history: any[] = []): boolean {
     const text = normalize(message);

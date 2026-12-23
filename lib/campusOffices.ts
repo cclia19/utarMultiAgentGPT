@@ -89,7 +89,7 @@ export const CAMPUS_NAME: Record<Campus, string> = { kampar: "Kampar", "sungai-l
  */
 export function campusFromText(text: string): Campus | null {
     const t = String(text || "");
-    const sl = /\b(sungai\s*long|sg\.?\s*long|bandar\s+sungai\s+long|kajang|cheras)\b|双溪龙|\bK[A-L]-?\d{3}\b/i.test(t);
+    const sl = /\b(sungai\s*long|sg\.?\s*long|bandar\s+sungai\s+long|kajang|cheras)\b|双溪龙|\bK[A-L]-?\d{3}\b|\bK[AB]\s+block\b|\bblock\s+K[AB]\b/i.test(t);
     const kp = /\b(kampar|perak)\b|金宝|\b[A-HJ-NP]-?\d{3}\b/.test(t) || /\bkampar\b/i.test(t);
     if (sl && !kp) return "sungai-long";
     if (kp && !sl) return "kampar";

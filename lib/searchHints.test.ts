@@ -9,3 +9,11 @@ test("vehicle words get the UTAR-vehicle hint; other questions get none", () => 
     for (const q of ["bus to westlake", "how much is the CS fee", "who is dr wei", "can I bring my vanity case"])
         assert.deepEqual(searchHintsFor(q), [], q);
 });
+
+test("FSc is written out as Faculty of Science", async () => {
+    const { expandUtarTerms } = await import("./searchHints.ts");
+    assert.equal(expandUtarTerms("if im from fsc can i take minor"), "if im from Faculty of Science (FSc) can i take minor");
+    assert.equal(expandUtarTerms("Faculty of Science (FSc)"), "Faculty of Science (FSc)");
+    assert.equal(expandUtarTerms("FSC programmes"), "Faculty of Science (FSc) programmes");
+    assert.equal(expandUtarTerms("FICT"), "FICT");
+});
