@@ -379,6 +379,16 @@ export default function ChatClient() {
     const scrollToBottom = useCallback((smooth = true) => {
         bottomRef.current?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "end" });
     }, []);
+    // A finished answer is read from its start: put the student's question at
+    // the top, with the answer below it. Short answers simply end at the bottom.
+    const scrollToAnswer = useCallback((questionIndex: number) => {
+        const el = scrollRef.current;
+        const question = document.getElementById(`msg-container-${questionIndex}`);
+        if (!el || !question) return;
+        const top = el.scrollTop + question.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    }, []);
 
     // Follow new messages only while the student is at the bottom (or just sent
     // something). Reading an earlier answer is never interrupted: a "jump to
@@ -395,6 +405,10 @@ export default function ChatClient() {
         setShowJump(!atBottom);
         if (atBottom) setHasNew(false);
     }, []);
+    // Scrolling by hand means the student is reading: stop following.
+    const stopFollowing = () => {
+        followNextRef.current = false;
+    };
     const jumpToLatest = () => {
         followNextRef.current = true;
         setHasNew(false);
@@ -405,18 +419,24 @@ export default function ChatClient() {
         // The welcome screen stays at the top; scroll only once a chat starts.
         if (!(messages.length > 1 || loading)) return;
         if (atBottomRef.current || followNextRef.current) {
-            scrollToBottom();
-            followNextRef.current = false;
+            const last = messages.length - 1;
+            const answered = !loading && messages[last]?.role === "model" && messages[last - 1]?.role === "user" && last > 1;
+            if (answered) scrollToAnswer(last - 1);
+            else scrollToBottom();
+            // Keep following until the answer is in, even if this scroll is still moving.
+            if (!loading) followNextRef.current = false;
         } else if (messages[messages.length - 1]?.role === "model") {
             setHasNew(true);
         }
-    }, [messages, loading, thinking, scrollToBottom]);
+    }, [messages, loading, thinking, scrollToBottom, scrollToAnswer]);
 
     // Phone keyboards shrink the visual viewport: keep the latest answer in view.
     useEffect(() => {
         const vv = window.visualViewport;
         if (!vv) return;
-        const onResize = () => scrollToBottom(false);
+        const onResize = () => {
+            if (atBottomRef.current) scrollToBottom(false);
+        };
         vv.addEventListener("resize", onResize);
         return () => vv.removeEventListener("resize", onResize);
     }, [scrollToBottom]);
@@ -869,7 +889,7 @@ export default function ChatClient() {
                 </div>
             </header>
 
-            <main ref={scrollRef} onScroll={onMainScroll} className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+            <main ref={scrollRef} onScroll={onMainScroll} onWheel={stopFollowing} onTouchMove={stopFollowing} className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
                 <div className="mx-auto w-full max-w-3xl space-y-5 px-4 py-6">
                     {showWelcome && (
                         <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="pt-10 text-center sm:pt-14">
