@@ -16,9 +16,11 @@ import { detectAgentFromText } from "@/lib/routing";
 import { looksLikeFactualQuestion, CASUAL_INTENT_CATEGORIES } from "@/lib/factualQuestion";
 import { findPinnedReply } from "@/lib/pinnedServer";
 import { trySmallTalkReply, tryGreetingReply, AVO_DADDY_REPLY } from "@/lib/smallTalk";
-import { PERIODS as BUS_PERIODS, isBusScheduleQuestion, pickPeriod as pickBusPeriod, tryBusScheduleReply } from "@/lib/busSchedule";
+import { PERIODS as BUS_PERIODS, isBusScheduleQuestion, meansSungaiLongBus, pickPeriod as pickBusPeriod, tryBusScheduleReply } from "@/lib/busSchedule";
 import { busDataReminder, fetchLiveBusPdfs } from "@/lib/busLive";
-import { searchHintsFor } from "@/lib/searchHints";
+import { expandUtarTerms, searchHintsFor } from "@/lib/searchHints";
+import { crisisReply } from "@/lib/crisis";
+import { HOTLINE_RULE, TRIMESTER_DATES, fixHotlines, fixPortalLinks, addSungaiLongStart, fixModelSlips, hideKbTalk } from "@/lib/verifiedFacts";
 import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, addMissingCampusLine, applyCampusGuard, campusFamily, campusChoices, isCampusQuestion, knownCampusRule, resolveCampus } from "@/lib/campusOffices";
 import { formatLiveEvidence, isInternshipQuestion, livePagesFor } from "@/lib/livePages";
 import { malaysiaDay } from "@/lib/abuse/checks";
@@ -181,7 +183,7 @@ CALENDAR ANSWER FORMAT (intake and trimester start dates). Today's date: ${today
 - Start with a short heading naming the trimester, e.g. "### October 2026 trimester".
 - "Next trimester" / "when does the next trimester start": decide PER PROGRAMME LEVEL, using today's date (${todayISO}). For each level, the next start is the earliest start date that is TODAY OR LATER. Levels start on different dates, so one level's trimester having started does not move the others on: e.g. if postgraduate started on 5 October but undergraduate starts on 26 October, the undergraduate answer is still 26 October (October trimester) while postgraduate's next is January. Never present a date before today as the next start; if a level's current trimester has already begun, say so briefly ("Postgraduate: October trimester began 5 October 2026; next intake 25 January 2027"). Use one heading per trimester when levels fall in different trimesters.
 - Then ONE bullet per programme level, date first, in this order: Postgraduate, Undergraduate, Foundation, then programmes with their own dates (e.g. MBBS, Nursing, Master of Architecture).
-  Example: "**Postgraduate:** 5 October 2026". Put campus differences on the same bullet: "**Undergraduate:** 26 October 2026 (Kampar) / 27 October 2026 (Sungai Long)".
+  Example: "**Postgraduate:** 5 October 2026". When your evidence has different dates per campus, ALWAYS give both, unless the user named a campus. Put campus differences on the same bullet: "**Undergraduate:** 26 October 2026 (Kampar) / 27 October 2026 (Sungai Long)".
 - Calendar tables have one column per intake (February, June, October intake). These are groups of students by when they enrolled, not separate programmes. If all intakes of a level start on the same date, give that date once and say it applies to both new and current students. Split by intake only when the dates differ, and then write "students who enrolled in the June intake", never "June Intake Postgraduate Programme".
 - A start or commencement date is the first day of the trimester (commencement of classes) as stated in the academic calendar. Never give an orientation, registration, bus-schedule or announcement date as the start date; mention orientation separately only if asked.
 - Never copy footnote markers (*, ^, #) from tables. If a footnote changes who a date applies to, say it in words.
@@ -255,7 +257,7 @@ function getAgentShortLabel(agent: any): string {
 }
 
 function cleanUserFacingText(text: string): string {
-    return stripSourceTalk(String(text || ""))
+    return fixModelSlips(fixPortalLinks(hideKbTalk(stripSourceTalk(String(text || "")))))
         .replaceAll(NO_KB_ANSWER, "")
         // A link wrapped in backticks shows as code, not a link.
         .replace(/`(\[[^\]\n]+\]\([^)\s]+\))`/g, "$1")
@@ -265,9 +267,6 @@ function cleanUserFacingText(text: string): string {
         .replace(/from the university documents/gi, "clearly")
         .replace(/provided documents/gi, "available information")
         .replace(/retrieved documents/gi, "available information")
-        .replace(/knowledge base/gi, "available information")
-        // "KB" means knowledge base, except Block KB (Sungai Long), also inside Maps links ("KB+Block").
-        .replace(/(?<!Block[\s+])\bKB\b(?![\s+]*(?:Block|\d))/g, "available information")
         .replace(/This link is inferred[^.\n]*(\.)?/gi, "")
         .replace(/The exact URL was not explicitly provided[^.\n]*(\.)?/gi, "")
         .replace(/common pattern for such profiles[^.\n]*(\.)?/gi, "")
@@ -611,7 +610,7 @@ function appendOfficialLinks(text: string, links: OfficialLink[]): string {
 }
 
 function linkifyRawUrls(text: string): string {
-    const pattern = /(\[.*?\]\(.*?\)|<[^>]*href=["'].*?["'][^>]*>)|(https?:\/\/[^\s<>\)]+)/gi;
+    const pattern = /(\[.*?\]\(.*?\)|<[^>]*href=["'].*?["'][^>]*>)|(https?:\/\/[^\s<>\)）】」，。、；：！？]+)/gi;
 
     return text.replace(pattern, (match, p1, p2) => {
         if (p1) return match;
@@ -1281,6 +1280,7 @@ BE A COMPANION, NOT A LOOKUP: warm, lively and honest, like a well-informed seni
 - Do not state UTAR rules, fees or dates here; if the user needs those, say which UTAR office to check with.
 - When you recommend places or products, end with one short line saying these are general suggestions, not official UTAR information (in the reply language).
 - Links: you may link the official website of a brand, shop or service that came up in your search (put them under "### 🔗 Official Links"), and Google Maps links in the form below. Never invent a URL.
+- Politics, elections and religion: stay neutral. Do not name, compare or recommend parties, candidates or beliefs; say in one friendly line that this one is for the student to decide, and offer UTAR help instead.
 - Safety: decline anything harmful, illegal, sexual or hateful. Never do assignments, exams or graded work for the student; offer to explain the topic instead.
 ${ANSWER_DIRECTLY_RULE}
 ${RESPONSE_STYLE}
@@ -1353,6 +1353,7 @@ async function generateDirectNoRetrievalResponse(message: string, history: any[]
                         {
                             text: `
 You are UTARGPT, the official AI assistant for UTAR.
+UTAR has exactly two campuses: Kampar (Perak) and Sungai Long (Selangor). Never mention any other UTAR campus, and never state other UTAR facts from memory.
 
 The user's message does not require KB search or web search.
 
@@ -1466,6 +1467,14 @@ function inferResolvedTopic(effectiveMessage: string, answerText: string): strin
     if (name.split(/\s+/).length < 2) return null;
 
     return name;
+}
+
+/** Today's date and hotlines for the knowledge-base answer, so a future deadline is never described as past. */
+function todayRule(): string {
+    return `
+TODAY IS ${malaysiaDay()} (Malaysia). Compare every date with today: a date after today has not happened yet ("closes on…"), a date before today has passed ("closed on…"). If the user assumes a deadline has passed and it has not, tell them so first.
+ANSWER ONLY WHAT IS ASKED: for a short factual question (which campus, how long, who, when), give the fact in one or two sentences; do not add a course list or programme structure nobody asked for.
+${HOTLINE_RULE}`;
 }
 
 function buildFileSearchUserMessage(message: string, agentId?: string): string {
@@ -1937,6 +1946,7 @@ SOURCE RULES:
 - Do not invent emails, phone numbers, office locations, portals, supervisors, or links.
 - Do not invent deadlines, lead times ("1 month ahead"), fees, quotas, form numbers or approval steps. Give a number or a step only when a source you found states it; otherwise tell the user to confirm it with the office.
 - Do not mention internal limitations, search snippets, filtering, grounding API, or source rejection.
+${HOTLINE_RULE.trim()}
 - If exact official wording is unavailable for misconduct/complaint questions, still give safe, practical guidance without claiming exact policy text.
 - Do not name the holder of any UTAR position (President, Vice President, Registrar, Dean, Deputy Dean, HOD, Director). Position holders are resolved from the official staff directory elsewhere. If asked, say the detail should be confirmed via the official UTAR Staff Directory.
 
@@ -2134,14 +2144,8 @@ If asked about Vice Presidents, list all active Vice Presidents across portfolio
 
         if (weakAnswer) {
             return {
-                text: `
-I'm having trouble retrieving the exact details from the UTAR portal right now. 🔎
-
-### 📢 What you can do:
-- Please refer directly to the official links below for the most up-to-date information.
-- Try asking your question again in a moment.
-- Contact the relevant department or faculty office for confirmation.
-`.trim(),
+                // Empty: the wrapper says plainly that UTAR's sources don't cover it and names the office.
+                text: "",
                 citations: allowedLinks.map((link) => link.uri),
                 needsClarification: false,
                 pendingQuestion: null,
@@ -2936,7 +2940,7 @@ async function withPerson(payload: any, question: unknown) {
 function withFollowUps(payload: any) {
     if (!payload || typeof payload.text !== "string") return payload;
     const { text, followUps } = extractFollowUps(payload.text);
-    return { ...payload, text: dropOpeningGap(text), followUps: payload.followUps?.length ? payload.followUps : followUps };
+    return { ...payload, text: fixHotlines(addSungaiLongStart(dropOpeningGap(text)), payload.selectedAgentId), followUps: payload.followUps?.length ? payload.followUps : followUps };
 }
 
 const NDJSON_HEADERS = {
@@ -3110,7 +3114,7 @@ async function handleChat(
         } = body;
 
         fallbackAgentId = selectedAgentId || "general";
-        const rawMessage = String(message || "").trim();
+        const rawMessage = expandUtarTerms(String(message || "").trim());
         // Language picked on the chat page (EN / BM / 中文); empty = follow the question.
         const chosenLanguageRule = languageRule(body?.language);
         // Thinking line: a follow-up stays with the office that answered last,
@@ -3136,7 +3140,7 @@ async function handleChat(
         // answers that reproduce the timetable PDFs (see lib/busSchedule.ts).
         // When the stored timetables have run out, link today's PDF from the DGS page instead.
         let busReply: string | null = null;
-        if (!tryHandleVulgarity(rawMessage) && isBusScheduleQuestion(rawMessage, history)) {
+        if (!tryHandleVulgarity(rawMessage) && !meansSungaiLongBus(rawMessage, history, campusInfo.campus) && isBusScheduleQuestion(rawMessage, history)) {
             const now = new Date();
             const live = pickBusPeriod(now) ? null : await fetchLiveBusPdfs();
             busReply = tryBusScheduleReply(rawMessage, history, now, BUS_PERIODS, live);
@@ -3155,6 +3159,24 @@ async function handleChat(
                 pendingQuestion: null,
                 lastResolvedTopic,
                 routeType: "admin_specific",
+            });
+        }
+
+        // A student in danger or reporting harassment: a fixed, checked reply, before anything else.
+        const crisis = crisisReply(rawMessage, body?.language);
+        if (crisis) {
+            const agent = getAgentById("general");
+            return NextResponse.json({
+                text: crisis,
+                citations: [],
+                sourceMode: "none",
+                storeDisplayName: "",
+                selectedAgentId: agent.id,
+                selectedAgentLabel: agent.label,
+                needsClarification: false,
+                pendingQuestion: null,
+                lastResolvedTopic: null,
+                routeType: "general_public",
             });
         }
 
@@ -3749,7 +3771,7 @@ LANGUAGE RULE:
                 : null;
         // Pages read live because their content changes or the KB only half
         // covers it (library hours, postgraduate fees, industrial training).
-        const liveDefs = pageUrls.length === 0 ? livePagesFor(`${rawMessage}\n${effectiveMessage}`) : [];
+        const liveDefs = pageUrls.length === 0 ? livePagesFor(`${rawMessage}\n${effectiveMessage}${campusInfo.campus === "sungai-long" ? "\nSungai Long" : ""}`) : [];
         const livePages = (
             await Promise.all(
                 liveDefs.flatMap((page) =>
@@ -3765,6 +3787,7 @@ LANGUAGE RULE:
         // In the system instruction, not the user turn: page text in the user
         // turn made Gemini write fake tool_code / "thought" text into the answer.
         const officialPageEvidence =
+            (calendarQuestion && selectedAgent.id === "dace" ? TRIMESTER_DATES : "") +
             (calendarPage?.kind === "html"
                 ? `\nOFFICIAL UTAR PAGE (evidence you may use alongside File Search; authoritative over documents):\n${calendarPage.title}\nURL: ${calendarPage.url}\n<<<PAGE\n${calendarPage.text}\nPAGE>>>\n`
                 : "") + formatLiveEvidence(livePages, malaysiaDay());
@@ -3778,7 +3801,7 @@ LANGUAGE RULE:
                 },
             ],
             config: {
-                systemInstruction: { parts: [{ text: instruction + answerRules + officialPageEvidence }] },
+                systemInstruction: { parts: [{ text: instruction + answerRules + todayRule() + officialPageEvidence }] },
                 tools: [
                     {
                         fileSearch: {
@@ -4051,7 +4074,8 @@ LANGUAGE RULE:
             fileText,
             fileCitations,
             reason: "kb_no_answer",
-            extraInstruction: answerRules,
+            // The live official pages win over whatever the search finds (e.g. old Open Day or trimester dates).
+            extraInstruction: answerRules + officialPageEvidence,
         });
 
         // The web found nothing either: the partial knowledge-base answer beats "I couldn't verify".

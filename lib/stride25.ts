@@ -27,6 +27,26 @@ export function isStride25Overview(message: string): boolean {
     return rest === "" || OVERVIEW.test(q);
 }
 
+export type Stride25Phase = "open" | "late" | "over";
+
+/** Registration closes after 27 Dec 2026; the last event is on 30 Jan 2027 (Malaysia dates). */
+export function stride25Phase(now: Date = new Date()): Stride25Phase {
+    const day = new Date(now.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+    return day <= "2026-12-27" ? "open" : day <= "2027-01-30" ? "late" : "over";
+}
+
+const REGISTER_LINE = /^- \*\*(Register:|Pendaftaran:|报名：)\*\*.*$/m;
+const LATE_LINE: Record<string, string> = {
+    en: "- **Registration:** closed on 27 Dec 2026 for the 25-day challenge. You can still join the walk/run on 30 Jan with the **Grand Finale Package** (no finisher medal); e-mail your campus contact below.",
+    ms: "- **Pendaftaran:** cabaran 25 hari telah ditutup pada 27 Dis 2026. Anda masih boleh menyertai acara 30 Jan dengan **Grand Finale Package** (tanpa pingat penamat); e-mel kepada kampus anda di bawah.",
+    zh: "- **报名：** 25天挑战已于2026年12月27日截止。你仍可通过 **Grand Finale Package** 参加1月30日的活动（不含完赛奖牌）；请电邮下方所属校区。",
+};
+const OVER_NOTE: Record<string, string> = {
+    en: "> STRIDE25 ended on 30 January 2027. Thank you to everyone who took part! For medals, prizes or e-certificates, e-mail your campus contact below.\n\n",
+    ms: "> STRIDE25 telah berakhir pada 30 Januari 2027. Terima kasih kepada semua peserta! Untuk pingat, hadiah atau e-sijil, e-mel kepada kampus anda di bawah.\n\n",
+    zh: "> STRIDE25 已于2027年1月30日结束，感谢每一位参与者！奖牌、奖品或电子证书请电邮下方所属校区。\n\n",
+};
+
 const EN = `### 🏃 UTAR STRIDE25 Challenge
 **Step Up for UTAR 25: 5,000 steps a day for 25 days!** 👟
 
@@ -120,11 +140,21 @@ const ZH = `### 🏃 UTAR STRIDE25 挑战
 
 _主办单位：RGO-GMM、DSA 与 USSRC。奖品与奖牌以公布的资格条件为准。_ 💪`;
 
-export function stride25Reply(language: unknown): string {
-    return language === "ms" ? MS : language === "zh" ? ZH : EN;
+export function stride25Reply(language: unknown, now: Date = new Date()): string {
+    const lang = language === "ms" || language === "zh" ? language : "en";
+    const text = lang === "ms" ? MS : lang === "zh" ? ZH : EN;
+    const phase = stride25Phase(now);
+    if (phase === "open") return text;
+    const late = text.replace(REGISTER_LINE, LATE_LINE[lang]);
+    return phase === "late" ? late : OVER_NOTE[lang] + late;
 }
 
-export function stride25FollowUps(language: unknown): string[] {
+export function stride25FollowUps(language: unknown, now: Date = new Date()): string[] {
+    if (stride25Phase(now) !== "open") {
+        if (language === "ms") return ["Boleh saya sertai STRIDE25 lewat?", "Bagaimana mendapat pingat penamat STRIDE25?"];
+        if (language === "zh") return ["现在还能参加 STRIDE25 吗？", "怎样获得 STRIDE25 完赛奖牌？"];
+        return ["Can I still join STRIDE25 late?", "How do I get the STRIDE25 finisher medal?"];
+    }
     if (language === "ms") return ["Bagaimana mendaftar STRIDE25?", "Boleh keluarga saya sertai STRIDE25?", "Bagaimana mendapat pingat penamat STRIDE25?"];
     if (language === "zh") return ["怎么报名 STRIDE25？", "家人可以参加 STRIDE25 吗？", "怎样获得 STRIDE25 完赛奖牌？"];
     return ["How do I register for STRIDE25?", "Can my family join STRIDE25?", "Can I use a smartwatch for STRIDE25?"];

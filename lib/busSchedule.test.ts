@@ -197,3 +197,12 @@ test("days of stored data left, for the reminder email", () => {
     assert.equal(daysOfDataLeft(at("2027-01-16T03:00:00Z")), 5);
     assert.ok(daysOfDataLeft(AFTER_DATA) < 0);
 });
+
+test("a Sungai Long student asking for 'the bus' is not given Kampar's timetable", async () => {
+    const { meansSungaiLongBus } = await import("./busSchedule.ts");
+    assert.equal(meansSungaiLongBus("bus schedule", [], "sungai-long"), true);
+    assert.equal(meansSungaiLongBus("Bus to Westlake Homes", [], "sungai-long"), false);
+    assert.equal(meansSungaiLongBus("kampar bus schedule", [], "sungai-long"), false);
+    assert.equal(meansSungaiLongBus("bus schedule", [], "kampar"), false);
+    assert.equal(meansSungaiLongBus("bus schedule", [], null), false);
+});

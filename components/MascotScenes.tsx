@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, type MotionValue } from "framer-motion";
 import { useEffect, useId, useRef } from "react";
+import { stride25Phase } from "@/lib/stride25";
 
 /**
  * Little Snoopy-style scenes for the mascot on the empty chat screen: coffee,
@@ -19,7 +20,7 @@ import { useEffect, useId, useRef } from "react";
 export type SceneId = "coffee" | "book" | "basketball" | "coding" | "fishing" | "dance" | "flip" | "chase" | "juggle" | "stride";
 export const SCENES: SceneId[] = ["coffee", "book", "basketball", "coding", "fishing", "dance", "flip", "chase", "juggle"];
 /** Promoted scene (UTAR STRIDE25, Jan 2027): played first, then every third scene. Set to null after the event. */
-export const FEATURED_SCENE: SceneId | null = "stride";
+export const FEATURED_SCENE: SceneId | null = stride25Phase() === "over" ? null : "stride";
 
 export type Held = "cup" | "book" | "ball" | "rod" | "avo" | "flag" | null;
 export type Face = {

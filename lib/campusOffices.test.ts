@@ -141,3 +141,10 @@ test("a both-campus answer that names one campus gets a line for the other", asy
     assert.equal(addMissingCampusLine(both, offices, "en"), both);
     assert.equal(addMissingCampusLine("Counselling is free for all students.", offices, "en"), "Counselling is free for all students.");
 });
+
+test("KA Block and KB Block are Sungai Long", async () => {
+    const { campusFromText } = await import("./campusOffices.ts");
+    assert.equal(campusFromText("Where is the nearest AED in KA Block or KB Block?"), "sungai-long");
+    assert.equal(campusFromText("Block KB level 5"), "sungai-long");
+    assert.equal(campusFromText("where is Block E"), null);
+});

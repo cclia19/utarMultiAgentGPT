@@ -12,6 +12,7 @@ import Mascot, { type MascotMood } from "./Mascot";
 import FeedbackModal from "./FeedbackModal";
 import { LANGS, STRINGS, defaultLang, type Lang } from "@/lib/i18n";
 import { fillTrimester } from "@/lib/trimesterStarter";
+import { stride25Phase } from "@/lib/stride25";
 
 const LANG_KEY = "utarchat_lang";
 const CAMPUS_KEY = "utarchat_campus";
@@ -798,11 +799,11 @@ export default function ChatClient() {
                         <div className="min-w-0">
                             <div className="flex items-center gap-2">
                                 <p className="text-[15px] font-semibold tracking-tight">UTARCHAT</p>
-                                <span className="rounded-full bg-zinc-900/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-500 ring-1 ring-inset ring-zinc-900/10 dark:bg-white/10 dark:text-zinc-400 dark:ring-white/10">
+                                <span className="hidden rounded-full bg-zinc-900/5 px-1.5 py-0.5 text-[10px] font-semibold uppercase min-[440px]:inline tracking-wider text-zinc-500 ring-1 ring-inset ring-zinc-900/10 dark:bg-white/10 dark:text-zinc-400 dark:ring-white/10">
                                     Beta
                                 </span>
                             </div>
-                            <p className="line-clamp-2 text-xs leading-snug text-zinc-500 dark:text-zinc-400">{t.tagline}</p>
+                            <p className="hidden truncate text-xs leading-snug text-zinc-500 min-[440px]:block dark:text-zinc-400">{t.tagline}</p>
                         </div>
                     </div>
 
@@ -881,7 +882,7 @@ export default function ChatClient() {
                             <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">{t.greetingBody}</p>
 
                             <p className="mt-8 text-xs font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">{t.startersTitle}</p>
-                            {t.featured && (
+                            {t.featured && stride25Phase() !== "over" && (
                                 <motion.button
                                     onClick={() => handleSend(t.featured!.text)}
                                     initial={{ opacity: 0, y: 8 }}
