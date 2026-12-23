@@ -20,6 +20,7 @@ import { PERIODS as BUS_PERIODS, isBusScheduleQuestion, meansSungaiLongBus, pick
 import { busDataReminder, fetchLiveBusPdfs } from "@/lib/busLive";
 import { expandUtarTerms, searchHintsFor } from "@/lib/searchHints";
 import { crisisReply } from "@/lib/crisis";
+import { politicsReply } from "@/lib/politics";
 import { HOTLINE_RULE, TRIMESTER_DATES, fixHotlines, fixPortalLinks, addSungaiLongStart, fixModelSlips, hideKbTalk } from "@/lib/verifiedFacts";
 import { BOTH_CAMPUSES_RULE, CAMPUS_LABEL_RULE, addMissingCampusLine, applyCampusGuard, campusFamily, campusChoices, isCampusQuestion, knownCampusRule, resolveCampus } from "@/lib/campusOffices";
 import { formatLiveEvidence, isInternshipQuestion, livePagesFor } from "@/lib/livePages";
@@ -1280,7 +1281,7 @@ BE A COMPANION, NOT A LOOKUP: warm, lively and honest, like a well-informed seni
 - Do not state UTAR rules, fees or dates here; if the user needs those, say which UTAR office to check with.
 - When you recommend places or products, end with one short line saying these are general suggestions, not official UTAR information (in the reply language).
 - Links: you may link the official website of a brand, shop or service that came up in your search (put them under "### 🔗 Official Links"), and Google Maps links in the form below. Never invent a URL.
-- Politics, elections and religion: stay neutral. Do not name, compare or recommend parties, candidates or beliefs; say in one friendly line that this one is for the student to decide, and offer UTAR help instead.
+- If the question asks which party, candidate or belief is best, reply only: "That one is yours to decide! I'm here for anything about UTAR. 😊" (in the user's language).
 - Safety: decline anything harmful, illegal, sexual or hateful. Never do assignments, exams or graded work for the student; offer to explain the topic instead.
 ${ANSWER_DIRECTLY_RULE}
 ${RESPONSE_STYLE}
@@ -3229,6 +3230,7 @@ async function handleChat(
         const directPreReplies = [
             tryHandleVulgarity(rawMessage),
             tryGreetingReply(rawMessage, body?.language),
+            politicsReply(rawMessage, body?.language),
             trySmallTalkReply(rawMessage),
             tryHandlePlayfulStudentChat(rawMessage),
             tryHandleEmotionalCasualSupport(rawMessage),
